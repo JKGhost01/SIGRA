@@ -18,10 +18,10 @@ class Sigra extends BaseConfig
 
     public string $project = 'SIGRA';
     public string $tagline = 'Monitor sísmico global y red ciudadana';
-    public string $version = '1.4.1.0';
-    public string $releaseName = 'Sincronización autónoma y privacidad';
-    public string $releaseDate = '2026-11-26';
-    public string $build = '20261126.1';
+    public string $version = '1.4.2.0';
+    public string $releaseName = 'Arquitectura AZYRON MVC y recuperación sísmica';
+    public string $releaseDate = '2026-12-16';
+    public string $build = '20261216.1';
     public string $channel = 'stable';
     public string $apiVersion = 'v1';
     public string $mobileVersion = '1.0.0.0';
@@ -44,6 +44,16 @@ class Sigra extends BaseConfig
      * @var array<string, array{date: string, name: string, summary: string, changes: list<string>}>
      */
     public array $changelog = [
+        '1.4.2.0' => [
+            'date' => '2026-12-16',
+            'name' => 'Arquitectura AZYRON MVC y recuperación sísmica',
+            'summary' => 'Consolidación MVC centralizada, sincronización sísmica y mejoras de seguridad verificadas localmente.',
+            'changes' => [
+                'Consolidación de las ocho entidades funcionales en la arquitectura MVC AZYRON, preservando operaciones, permisos y contratos existentes.',
+                'Recuperación de la sincronización con seis catálogos sísmicos mediante configuración TLS verificable.',
+                'Auditoría y pruebas locales de esquema, API, red móvil, alertas, mapa, tareas y reversión; sin despliegue ni notificaciones reales.',
+            ],
+        ],
         '1.4.1.0' => [
             'date' => '2026-11-26',
             'name' => 'Sincronización autónoma y privacidad',

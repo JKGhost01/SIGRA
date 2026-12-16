@@ -2,6 +2,15 @@
 
 return [
     'history' => [
+        '1.4.2.0' => [
+            'name' => 'AZYRON MVC architecture and seismic recovery',
+            'summary' => 'Centralized MVC consolidation, seismic synchronization and security improvements verified locally.',
+            'changes' => [
+                'Consolidate eight functional entities under AZYRON MVC while preserving existing operations, permissions and contracts.',
+                'Restore synchronization with six seismic catalogs using verifiable TLS configuration.',
+                'Local schema, API, mobile network, alert, map, task and rollback checks; no deployment or real notifications.',
+            ],
+        ],
         '1.4.0.1-beta.2' => [
             'name' => 'Unified catalog and pagination',
             'summary' => 'One earthquake with multiple sources and paginated browsing in the map list and history.',
