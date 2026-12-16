@@ -43,7 +43,7 @@ abstract class BaseController extends Controller
         // $this->session = service('session');
     }
 
-    use \App\Shared\Http\ApiResponses;
+    use \App\Libraries\ApiResponses;
 
     final protected function dispatchEntity(string $entity, string $operation, array $args): mixed
     {

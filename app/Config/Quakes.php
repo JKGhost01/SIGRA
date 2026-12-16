@@ -46,6 +46,9 @@ class Quakes extends BaseConfig
     /** Endpoint FDSN de USGS (GeoJSON). */
     public string $usgsEndpoint = 'https://earthquake.usgs.gov/fdsnws/event/1/query';
 
+    /** Optional CA bundle path for hosts where PHP has no configured system bundle. */
+    public string $caBundle = '';
+
     /** Use the static weekly feed for compatible USGS map queries. */
     public bool $usgsUseSummaryFeed = true;
 
@@ -89,6 +92,7 @@ class Quakes extends BaseConfig
         $this->geonetEndpoint = (string) env('quakes.geonetEndpoint', $this->geonetEndpoint);
         $this->usgsUseSummaryFeed = filter_var(env('quakes.usgsUseSummaryFeed', $this->usgsUseSummaryFeed), FILTER_VALIDATE_BOOLEAN);
         $this->usgsEndpoint  = (string) env('quakes.usgsEndpoint', $this->usgsEndpoint);
+        $this->caBundle = trim((string) env('quakes.caBundle', $this->caBundle));
         $this->usgsMinMagnitude = (float) env('quakes.usgsMinMagnitude', $this->usgsMinMagnitude);
         $this->usgsLimit        = (int) env('quakes.usgsLimit', $this->usgsLimit);
         $this->windowDays       = max(1, (int) env('quakes.windowDays', $this->windowDays));

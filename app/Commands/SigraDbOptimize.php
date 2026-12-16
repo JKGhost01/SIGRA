@@ -35,7 +35,7 @@ class SigraDbOptimize extends BaseCommand
         $days=$diasRed;
         $history=$sigra->sismosRetentionDays;
         $db=db_connect();
-        [$expiradas,$entregas,$detecciones,$alertas,$dispositivos,$sismos]=\AzyronAccess::during('sigra:db-optimize',function () use ($days,$history,$db) {
+        [$expiradas,$entregas,$detecciones,$alertas,$dispositivos,$sismos]=\App\Libraries\AzyronAccess::during('sigra:db-optimize',function () use ($days,$history,$db) {
             $db->transBegin();
             try {
                 $alerts=new \App\Models\RedAlerts();

@@ -4,7 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
-for (const name of ['sw.js', 'public/sw.js']) {
+for (const name of ['public/sw.js']) {
     const handlers = {};
     const context = {
         self: { location: { origin: 'https://example.test' }, addEventListener(name, action) { handlers[name] = action; } },

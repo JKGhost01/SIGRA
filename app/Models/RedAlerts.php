@@ -4,9 +4,9 @@ namespace App\Models;
 
 require_once APPPATH.'Helpers/azyron_record_helper.php';
 
-final class RedAlerts implements \App\Modules\Alerting\Application\Contracts\AlertRepository, \App\Modules\Alerting\Application\Contracts\AlertStatisticsReader
+final class RedAlerts
 {
-    use \App\Helpers\EntityRecord;
+    use \App\Libraries\EntityRecord;
     private string $table = 'red_alerts';
     private array $allowedFields = ['legacy_id', 'alert_uuid', 'source', 'source_id', 'status', 'latitude', 'longitude', 'depth_km', 'magnitude_estimated', 'confidence', 'detection_count', 'device_count', 'radius_km', 'origin_time_ms', 'expires_at', 'details', 'created_at', 'updated_at'];
 
@@ -93,7 +93,7 @@ final class RedAlerts implements \App\Modules\Alerting\Application\Contracts\Ale
 
     public static function distanciaKm(float $a,float $b,float $c,float $d): float
     {
-        return \App\Shared\Domain\GeoDistance::km($a,$b,$c,$d);
+        return \App\Libraries\GeoDistance::km($a,$b,$c,$d);
     }
     public function expirarVencidas(): void
     {

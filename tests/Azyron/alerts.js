@@ -5,7 +5,7 @@ const env=require('node:fs').readFileSync('.env','utf8');
 assert(env.includes('SIGRA_LOCAL_FIXTURE = true') && env.includes('red.fcmEnabled = false'));
 const key=env.match(/^APP_API_TOKEN = (\w+)/m)[1];
 const headers={'X-SIGRA-KEY':key,'Content-Type':'application/json'};
-const endpoint='http://127.0.0.1:18741/api/v1/red/';
+const endpoint=process.env.SIGRA_TEST_URL||'http://127.0.0.1:18741/api/v1/red/';
 const sql=query=>execFileSync('C:/xampp/mysql/bin/mysql.exe',['--no-defaults','--protocol=TCP','--host=127.0.0.1','--user=root','--database=sigra_azyron_test','-BN','-e',query],{encoding:'utf8'}).trim();
 const id='SGC-LOCAL-'+crypto.randomBytes(5).toString('hex').toUpperCase();
 const serial=crypto.randomUUID();

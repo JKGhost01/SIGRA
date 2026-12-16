@@ -4,9 +4,9 @@ namespace App\Models;
 
 require_once APPPATH.'Helpers/azyron_record_helper.php';
 
-final class RedAlertDeliveries implements \App\Modules\Alerting\Application\Contracts\DeliveryRepository
+final class RedAlertDeliveries
 {
-    use \App\Helpers\EntityRecord;
+    use \App\Libraries\EntityRecord;
     private string $table = 'red_alert_deliveries';
     private array $allowedFields = ['legacy_id', 'red_alert_id', 'red_device_id', 'distance_km', 'seconds_to_s_wave', 'channel', 'status', 'sent_at', 'seen_at', 'error_message', 'created_at', 'updated_at'];
 

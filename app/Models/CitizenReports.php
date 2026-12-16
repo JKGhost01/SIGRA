@@ -6,9 +6,9 @@ use Throwable;
 
 require_once APPPATH.'Helpers/azyron_record_helper.php';
 
-final class CitizenReports implements \App\Modules\CitizenReports\Application\Contracts\CitizenReportRepository
+final class CitizenReports
 {
-    use \App\Helpers\EntityRecord;
+    use \App\Libraries\EntityRecord;
     private string $table = 'citizen_reports';
     private array $allowedFields = ['legacy_id', 'reported_at', 'latitude', 'longitude', 'felt_intensity', 'place', 'reporter_key', 'network_key', 'seismic_event_id', 'status', 'created_at', 'consent_version', 'consent_at', 'updated_at'];
 

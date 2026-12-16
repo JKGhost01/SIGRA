@@ -3,10 +3,10 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/bootstrap.php';
 
-use App\Modules\System\Infrastructure\GithubMobileRelease;
+use App\Libraries\GithubMobileRelease;
 
 $directory = sys_get_temp_dir() . '/sigra-mobile-tests-' . bin2hex(random_bytes(8));
-$clock = new class implements App\Shared\Domain\Clock {
+$clock = new class implements App\Libraries\Clock {
     public int $timestamp = 1800000000;
     public function now(): DateTimeImmutable { return new DateTimeImmutable('@' . $this->timestamp); }
 };

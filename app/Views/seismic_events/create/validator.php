@@ -2,8 +2,14 @@
 declare(strict_types=1);
 defined('APPPATH') || exit;
 if (($permission ?? '') !== 'seismic_events.create') return require __DIR__.'/deny.php';
+if (isset($job)) {
+    if (!\App\Libraries\AzyronAccess::permits($permission)) return require __DIR__.'/deny.php';
+    if ($job!=='synchronize' || !\App\Libraries\AzyronAccess::canRun($job) || $input!==[]) return require __DIR__.'/deny.php';
+    $validated=true;
+    return require __DIR__.'/procesor.php';
+}
 if (!empty($internal)) {
-    if (!AzyronAccess::permits($permission) || !$owner instanceof \App\Models\SeismicEvents
+    if (!\App\Libraries\AzyronAccess::permits($permission) || !$owner instanceof \App\Models\SeismicEvents
         || !in_array($method,['guardarEventos'],true)) return require __DIR__.'/deny.php';
     if (!azyronValues($method,$values)) throw new InvalidArgumentException('Invalid internal arguments');
     foreach ($values[0] as $row) {

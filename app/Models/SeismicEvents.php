@@ -2,17 +2,16 @@
 declare(strict_types=1);
 namespace App\Models;
 
-use App\Modules\SeismicCatalog\Application\Contracts\SeismicEventReader;
-use App\Modules\SeismicCatalog\Application\DTO\SeismicEventDTO;
-use App\Modules\SeismicCatalog\Application\Queries\ListEvents\ListEventsQuery;
+use App\Libraries\SeismicEventDTO;
+use App\Libraries\ListEventsQuery;
 
 
 
 require_once APPPATH.'Helpers/azyron_record_helper.php';
 
-final class SeismicEvents implements SeismicEventReader, \App\Modules\SeismicCatalog\Application\Contracts\ReportEvidenceCatalog
+final class SeismicEvents
 {
-    use \App\Helpers\EntityRecord;
+    use \App\Libraries\EntityRecord;
     private string $table = 'seismic_events';
     private array $allowedFields = ['external_id', 'occurred_at', 'latitude', 'longitude', 'magnitude', 'depth_km', 'location', 'source', 'status', 'sgc_metadata', 'created_at', 'updated_at', 'citizen_reports_count', 'canonical_seismic_event_id'];
 
@@ -99,7 +98,7 @@ final class SeismicEvents implements SeismicEventReader, \App\Modules\SeismicCat
         $filas = $consulta->orderBy('occurred_at', 'DESC')->get()->getResultArray();
         if ($fuente !== '') {
             $filas = array_values(array_filter($filas, static fn(array $row): bool =>
-                in_array($fuente, \App\Modules\SeismicCatalog\Domain\Services\SourceProvenance::sources($row), true)));
+                in_array($fuente, \App\Libraries\SourceProvenance::sources($row), true)));
         }
 
         $filtrarPorRadio = $origenLat !== null && $origenLng !== null && $radioKm !== null && $radioKm > 0;
@@ -151,7 +150,7 @@ final class SeismicEvents implements SeismicEventReader, \App\Modules\SeismicCat
      */
     public static function distanciaKm(float $lat1, float $lng1, float $lat2, float $lng2): float
     {
-        return \App\Shared\Domain\GeoDistance::km($lat1, $lng1, $lat2, $lng2);
+        return \App\Libraries\GeoDistance::km($lat1, $lng1, $lat2, $lng2);
     }
 
     /**
@@ -199,7 +198,7 @@ final class SeismicEvents implements SeismicEventReader, \App\Modules\SeismicCat
                 continue;
             }
 
-            $evento = \App\Modules\SeismicCatalog\Domain\Services\SourceProvenance::retain($existentes[$id], $evento);
+            $evento = \App\Libraries\SourceProvenance::retain($existentes[$id], $evento);
             if ($this->cambioRespectoA($existentes[$id], $evento)) {
                 $actualizar[] = $evento;
             }
@@ -318,7 +317,7 @@ final class SeismicEvents implements SeismicEventReader, \App\Modules\SeismicCat
             ->orLike('sgc_metadata', $id)->groupEnd()->get()->getResultArray();
         foreach ($matches as $match) {
             if ((string) $match['id'] === $id) return $match;
-            foreach (\App\Modules\SeismicCatalog\Domain\Services\SourceProvenance::references($match) as $ref) {
+            foreach (\App\Libraries\SourceProvenance::references($match) as $ref) {
                 if (($ref['event_id'] ?? null) === $id || $ref['source_event_id'] === $id) return $match;
             }
         }
@@ -339,7 +338,7 @@ final class SeismicEvents implements SeismicEventReader, \App\Modules\SeismicCat
         }
         $query->orWhereIn('external_id', array_column($events, 'id'));
         foreach ($events as $event) {
-            foreach (\App\Modules\SeismicCatalog\Domain\Services\SourceProvenance::references($event) as $ref) {
+            foreach (\App\Libraries\SourceProvenance::references($event) as $ref) {
                 $query->orLike('sgc_metadata', $ref['source_event_id']);
             }
         }
@@ -414,5 +413,11 @@ final class SeismicEvents implements SeismicEventReader, \App\Modules\SeismicCat
             return $saved;
         } catch (\Throwable $error) { $db->transRollback(); throw $error; }
         finally { $db->query('SELECT RELEASE_LOCK(?)', [$lock]); }
+    }
+
+    public function available(): bool
+    {
+        try { $this->db->query('SELECT 1'); return true; }
+        catch (\Throwable) { return false; }
     }
 }

@@ -18,10 +18,10 @@ foreach (['sismos','sismos/historico','sismos/sync','sismos/detalle/SGC-LOCAL-TE
     expectArchitecture(curl_getinfo($ch,CURLINFO_RESPONSE_CODE)===200,$path);
 }
 foreach (azyronPermissions() as $permission=>$mode) {
-    expectArchitecture(!AzyronAccess::permits($permission),'Unexpected direct access');
+    expectArchitecture(!\App\Libraries\AzyronAccess::permits($permission),'Unexpected direct access');
 }
 foreach (['sigra:sync','sigra:alert-cancel','red:limpiar','sigra:db-optimize','api-registro','api-deteccion','report'] as $flow) {
-    try { AzyronAccess::during($flow,fn()=>true); throw new RuntimeException('Direct invocation'); }
+    try { \App\Libraries\AzyronAccess::during($flow,fn()=>true); throw new RuntimeException('Direct invocation'); }
     catch (LogicException $expected) {}
 }
 try {

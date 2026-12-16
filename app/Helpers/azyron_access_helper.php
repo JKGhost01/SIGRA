@@ -53,7 +53,7 @@ function azyronHttp(string $permission, string $action, object $request): bool
     if ((azyronPermissions()[$permission] ?? 'deny')==='deny') return false;
     $verb=strtoupper($request->getMethod());
     $allowed=match ($permission) {
-        'seismic_events.list'=>['catalog','history','global','poll','api-recent','api-latest','api-alerts'],
+        'seismic_events.list'=>['home','language','about','mobile','privacy','cookies','terms','processing','api-health','catalog','history','global','poll','api-recent','api-latest','api-alerts'],
         'seismic_events.view'=>['detail','api-detail'],
         'red_devices.list'=>['panel','api-config','api-health','api-red'],
         'red_alerts.list'=>['api-nearby'],
@@ -66,60 +66,12 @@ function azyronHttp(string $permission, string $action, object $request): bool
     if (!in_array($action,$allowed,true)) return false;
     if ($action==='report') return $verb==='GET'||($verb==='POST' && \App\Filters\CitizenReportGuard::passed($request));
     if ($verb!==(str_ends_with($permission,'.list')||str_ends_with($permission,'.view')?'GET':'POST')) return false;
-    if (!str_starts_with($action,'api-') || $permission==='red_devices.list') return true;
+    if (!str_starts_with($action,'api-') || $permission==='red_devices.list' || $action==='api-health') return true;
     $mode=str_starts_with($permission,'seismic_events.')?'catalog':'network';
-    return (new \App\Shared\Http\ApiAuthentication())->before($request,[$mode])===null;
+    return (new \App\Filters\ApiAuthentication())->before($request,[$mode])===null;
 }
 
 /** The outer operation holds its authority only for synchronous dependent writes. */
-final class AzyronAccess
-{
-    private static ?string $flow=null;
-
-    public static function during(string $flow, callable $operation): mixed
-    {
-        if (self::$flow!==null) throw new LogicException('Nested entry');
-        if (in_array($flow,['sigra:sync','sigra:alert-cancel','red:limpiar','sigra:db-optimize'],true)) {
-            if (PHP_SAPI!=='cli' || ($_SERVER['argv'][1]??'')!==$flow || basename($_SERVER['argv'][0]??'')!=='spark') {
-                throw new LogicException('CLI entry required');
-            }
-        } elseif (!in_array($flow,['api-registro','api-deteccion','api-estado','api-desactivar','report'],true)
-            || PHP_SAPI==='cli' || service('request')->getMethod()!=='POST') {
-            throw new LogicException('Invalid HTTP entry');
-        }
-        if (PHP_SAPI!=='cli') {
-            $entry=match ($flow) {
-                'api-registro'=>'red_devices.create',
-                'api-deteccion'=>'red_detections.create',
-                'api-estado','api-desactivar'=>'red_devices.edit',
-                'report'=>'citizen_reports.create',
-            };
-            if (!azyronHttp($entry,$flow,service('request'))) throw new LogicException('Access revoked');
-        }
-        self::$flow=$flow;
-        try { return $operation(); }
-        finally { self::$flow=null; }
-    }
-
-    public static function permits(string $permission): bool
-    {
-        if ((azyronPermissions()[$permission]??'deny')!=='restricted') return false;
-        $alerts=['red_alerts.create','red_alerts.edit','sigra_alert_decisions.create','red_alert_deliveries.create','red_alert_deliveries.edit'];
-        $reports=['citizen_reports.edit','citizen_reports.delete','seismic_events.edit'];
-        $grants=match(self::$flow) {
-            'sigra:sync'=>[...$alerts,...$reports,'sigra_ingestion_batches.create','seismic_events.create'],
-            'sigra:alert-cancel'=>['red_alerts.edit','sigra_alert_decisions.create'],
-            'red:limpiar','sigra:db-optimize'=>['red_devices.delete','red_alerts.edit','red_alerts.delete','red_detections.delete','red_alert_deliveries.delete',self::$flow==='sigra:db-optimize'?'seismic_events.delete':''],
-            'api-registro'=>['red_devices.create','red_devices.edit'],
-            'api-estado','api-desactivar'=>['red_devices.edit'],
-            'api-deteccion'=>[...$alerts,'red_devices.edit','red_detections.create','red_detections.edit'],
-            'report'=>[...$reports,'citizen_reports.create'],
-            default=>[],
-        };
-        return in_array($permission,$grants,true);
-    }
-}
-
 function azyronPersist(object $owner, string $method, mixed ...$values): mixed
 {
     $permission=match($owner::class.'::'.$method) {
@@ -149,7 +101,7 @@ function azyronPersist(object $owner, string $method, mixed ...$values): mixed
         \App\Models\SigraIngestionBatches::class.'::record'=>'sigra_ingestion_batches.create',
         default=>throw new LogicException('Unknown model operation'),
     };
-    if (!AzyronAccess::permits($permission)) throw new LogicException('Operation not authorized');
+    if (!\App\Libraries\AzyronAccess::permits($permission)) throw new LogicException('Operation not authorized');
     $internal=true;
     return require APPPATH.'Views/'.str_replace('.','/',$permission).'/index.php';
 }
@@ -173,3 +125,24 @@ function azyronValues(string $method,array $values): bool
         default=>false,
     };
 }
+
+
+/** Trusted call sites only. Neither the route nor the payload selects a job. */
+function azyronTask(string $job, array $input=[]): mixed
+{
+    $permission=match ($job) {
+        'synchronize'=>'seismic_events.create',
+        'reconcile'=>'citizen_reports.edit',
+        'evaluate','official'=>'red_alerts.create',
+        'deliver'=>'red_alert_deliveries.create',
+        'cancel'=>'red_alerts.edit',
+        'statistics'=>'red_devices.list',
+        default=>throw new LogicException('Unknown operation'),
+    };
+    if (!\App\Libraries\AzyronAccess::canRun($job) || !\App\Libraries\AzyronAccess::permits($permission)) {
+        throw new LogicException('Operation is not allowed in this context');
+    }
+    return require APPPATH.'Views/'.str_replace('.','/',$permission).'/index.php';
+}
+
+function sigraTransaction(): \App\Libraries\CiTransactionManager { return new \App\Libraries\CiTransactionManager(db_connect()); }

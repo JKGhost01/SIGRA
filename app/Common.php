@@ -35,3 +35,5 @@ if (! function_exists('sigra_date')) {
 }
 
 require_once APPPATH.'Helpers/azyron_access_helper.php';
+
+require_once APPPATH.'Helpers/sigra_payload_helper.php';

@@ -42,3 +42,56 @@ Los ensayos web requieren el servidor de 18741. El de comparación adicional req
 Pasaron los programas Node test-map-initial-view, test-map-filters, test-map-hazard, test-map-coordinates y test-map-responsive bajo tools. Once combinaciones de tamaño e idioma de Leaflet. La prueba de límites comparaba medidas tomadas con zoom 5 contra un mundo de zoom 2. Se fijó el zoom antes de medir. Las capturas de prueba usan el directorio temporal del sistema. tests/Azyron/browser.js cargó la página local con Chrome, bloqueó solicitudes externas y confirmó Leaflet 1.9.4 y marcadores.
 
 Para repetir configurar CHROME_PATH y los archivos LEAFLET_JS, LEAFLET_CSS, BOOTSTRAP_JS y BOOTSTRAP_CSS desde tools/node_modules. No se ensayó Cesium real, entrega remota, teléfono físico ni la totalidad de escenarios de permisos. Ver [pendientes](PENDING_ISSUES.md).
+
+## Addendum AZYRON MVC Standard v1.1 — 2026-12-16
+
+Estado: implementacion y verificaciones locales completadas en la rama de migracion. El MER aprobado y el DDL objetivo no cambiaron.
+
+- Se retiraron `app/Modules` y `app/Shared`; la aplicacion activa no conserva dependencias `App\\Modules` ni `App\\Shared`.
+- Rutas web, API y trabajos CLI entran por controladores de entidad y sus operaciones en `app/Views`; `AzyronAccess` restringe los flujos de trabajo y sus escrituras dependen de `azyronPersist` y del modelo propietario.
+- Adaptadores externos, algoritmos, contratos de transporte y componentes visuales reutilizables residen en `app/Libraries` y `app/Templates`. No hay controladores paralelos de negocio ni repositorios funcionales.
+- Se mantienen 8 tablas funcionales, 8 modelos, 8 controladores, 8 directorios de vistas, 40 operaciones, 200 archivos y 40 permisos.
+- La autenticacion de las API conserva `X-SIGRA-KEY`, Bearer y los tokens de dispositivo existentes. No se agregaron tablas de usuarios ni un proveedor de identidad nuevo.
+- Las escrituras GET siguen bloqueadas; las rutas de consulta y sincronizacion publica son de solo lectura. La sincronizacion continua por el comando `php spark sigra:sync`.
+- `EntityRecord` y `AzyronAccess` se alinearon con PSR-4; Composer autoload optimizado termina sin advertencias.
+- El esquema se verifico localmente: 8 tablas, 122 columnas, 8 PK, 6 FK, 14 CHECK, 46 indices y cero AUTO_INCREMENT.
+
+El piloto queda servido solo localmente para revision manual. La base usada es `sigra_azyron_test` en 127.0.0.1; FCM esta desactivado. No se uso la base de origen, credenciales de produccion, notificaciones reales ni despliegue.
+
+Detalles de pruebas, limites pendientes y pasos manuales: ver `TEST_RESULTS.md`, `ARCHITECTURE_COMPLIANCE.md` y `PENDING_ISSUES.md`.
+
+## Ejecucion verificable v1.1 — 2026-12-16
+
+Comprobaciones ejecutadas en `sigra_azyron_test` y en Chrome/PHP locales:
+
+- `php tests/Azyron/lint.php`: 376 archivos PHP activos parsean.
+- `php spark architecture:audit`: PASS; 122/46/6/14 columnas/indices/FK/CHECK, ocho entidades, 40 permisos y estructura MVC exacta. El auditor ahora falla si aparecen `app/Modules`, `app/Shared` o referencias a esos namespaces.
+- `tests/Azyron/schema.php`: formatos, nulabilidad, unicidad, FK, PK y reintento de colision.
+- `tests/Azyron/roundtrip.php`: 8 tablas, nueve filas sinteticas, seis relaciones, ida/vuelta de datos y restauracion/rollback.
+- `tests/Azyron/readOnly.php`: huellas estables en tablas, siete GET sin escritura, permisos cerrados sin contexto y rechazo de despacho CLI no confiable.
+- `tests/Azyron/models.php`: ocho modelos, catalogo y persistencia de detecciones.
+- Prueba concurrente de `legacy_id`: seis procesos por 25 reservas y reinicio persistente.
+- `bash tools/test-architecture.sh`: PASS; unidades de algoritmo/fuentes, validacion y consentimiento de reportes, contrato API, mapa/PWA y presentacion legal.
+- `tests/Azyron/http.js`: PASS; rutas, acceso directo, GET de escritura bloqueado, autenticacion, CSRF, reportes y API de red.
+- `tests/Azyron/contracts.js`: PASS; forma y estados HTTP equivalentes al branch piloto en las rutas API versionadas/no versionadas.
+- `tests/Azyron/alerts.js`: PASS; sincronizacion sintetica, deteccion/alerta, entrega por polling, cancelacion CLI y decision conservada.
+- `tests/Azyron/browser.js`: PASS; mapa Leaflet local y cinco marcadores.
+- `tools/test-map-responsive.js`: PASS en Chrome; 11 combinaciones Leaflet movil/escritorio, ingles/espanol. Los modos adicionales se incluyen segun `CESIUM_DIR`.
+
+La carga de sincronizacion utilizo exclusivamente el fixture local. `red.fcmEnabled=false`; no se entregaron mensajes externos. Los registros sintenticos permanecen unicamente en la BD objetivo desechable.
+
+No se ejecutaron pruebas Android nativas con el cliente publicado ni una comparacion contra el motor de produccion, que aun no se conoce. La equivalencia HTTP comprueba forma y estado de API, no comportamiento con proveedor real. La autorizacion no cubre produccion.
+
+### Limites de cobertura confirmadas
+
+La prueba visual/responsive usa Leaflet en once combinaciones de pantalla/idioma. El algoritmo de mapa 2D/3D y la configuracion se cubrieron de forma estatica, pero no se ejecuto un globo Cesium real porque no hay un paquete local CESIUM_DIR configurado. FCM permanecio desactivado: se verifico la entrega de alerta por polling y la cancelacion; no se envio ni se simulo una notificacion push a un servicio externo. Los adaptadores de proveedores se probaron con respuestas/fixtures controlados, no con credenciales ni endpoints reales.
+
+## Addendum: verificación con catálogos reales (2026-12-16)
+
+Se comprobó la lectura de los seis proveedores públicos en local, persistiendo exclusivamente en `sigra_azyron_test`. Después de configurar un bundle CA local sin relajar TLS, `php spark sigra:sync` terminó con salida 0; el API de salud respondió `ok`, `/sismos` devolvió HTTP 200 en Leaflet con 1.573 eventos iniciales y `/api/sismos/recent` devolvió 300 registros. El sondeo `/sismos/sync` reportó conteos exitosos de SGC/USGS/EMSC/GeoNet/GEOFON/INGV sin errores.
+
+Regresión tras el ajuste de transporte: `php tests/Unit/FeedTransportTest.php`, `php tests/Unit/ProviderHeadersTest.php`, `php tests/Unit/ProviderNormalizationTest.php` y `php spark architecture:audit` pasaron. FCM y `red.alertingEnabled` quedaron apagados en el `.env` local durante y después de esta prueba. No se probaron Cesium, teselas remotas, dispositivos móviles ni entrega externa. Detalle reproducible: `LOCAL_FUNCTIONAL_VERIFICATION.md`.
+La comprobación de mapa en Chromium headless encontró el contenedor Leaflet y 1.573 geometrías de eventos renderizadas, sin excepciones JavaScript. Se bloquearon deliberadamente los hosts externos; las teselas reales quedan pendientes.
+## Addendum: compatibilidad móvil backend
+
+`node tests/Azyron/http.js` pasó contra el servidor local: rutas `/api/red/*` y `/api/v1/red/*`, auth, registro/token, estado, detección, rotación y baja. `php tests/ApiRedContractTest.php` y `php tests/Unit/MobileReleaseTest.php` también pasaron. El repo Android independiente existe, pero su endpoint Releases devolvió lista vacía; no se probó APK en dispositivo. Ver `MOBILE_DESARROLLO.md` y `LOCAL_FUNCTIONAL_VERIFICATION.md`.

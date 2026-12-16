@@ -4,9 +4,9 @@ namespace App\Models;
 
 require_once APPPATH.'Helpers/azyron_record_helper.php';
 
-final class RedDevices implements \App\Modules\SensorNetwork\Application\Contracts\DeviceRepository
+final class RedDevices
 {
-    use \App\Helpers\EntityRecord;
+    use \App\Libraries\EntityRecord;
     private string $table = 'red_devices';
     private array $allowedFields = ['legacy_id', 'device_uuid', 'device_token_hash', 'platform', 'manufacturer', 'model', 'os_version', 'app_version', 'fcm_token', 'latitude', 'longitude', 'location_accuracy_m', 'location_updated_at', 'monitoring_enabled', 'notifications_enabled', 'alert_radius_km', 'min_magnitude', 'battery_level', 'last_seen_at', 'last_detection_at', 'status', 'created_at', 'updated_at'];
 

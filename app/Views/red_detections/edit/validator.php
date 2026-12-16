@@ -3,7 +3,7 @@ declare(strict_types=1);
 defined('APPPATH') || exit;
 if (($permission ?? '') !== 'red_detections.edit') return require __DIR__.'/deny.php';
 if (!empty($internal)) {
-    if (!AzyronAccess::permits($permission) || !$owner instanceof \App\Models\RedDetections
+    if (!\App\Libraries\AzyronAccess::permits($permission) || !$owner instanceof \App\Models\RedDetections
         || !in_array($method,['assignCluster'],true)) return require __DIR__.'/deny.php';
     if (!azyronValues($method,$values)) throw new InvalidArgumentException('Invalid internal arguments');
     $validated=true;

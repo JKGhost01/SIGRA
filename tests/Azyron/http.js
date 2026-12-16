@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const crypto=require('node:crypto');
-const url='http://127.0.0.1:18741/';
+const url=process.env.SIGRA_TEST_URL||'http://127.0.0.1:18741/';
 const key=fs.readFileSync('.env','utf8').match(/^APP_API_TOKEN = (\w+)/m)[1];
 const auth={'X-SIGRA-KEY':key},catalog={Authorization:'Bearer '+key};
 async function call(path,status,headers={},body){

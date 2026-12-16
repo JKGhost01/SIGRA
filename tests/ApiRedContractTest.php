@@ -29,7 +29,7 @@ spl_autoload_register(static function (string $class): void {
 
 require __DIR__.'/Azyron/bootstrap.php';
 use App\Libraries\PwaveFusion;
-use App\Libraries\RedNetworkService;
+
 
 $fallos = 0;
 $comprobar = static function (string $nombre, bool $ok) use (&$fallos): void {
@@ -56,8 +56,9 @@ foreach (['api/red','api/v1/red'] as $prefix) {
 
 $comprobar('PwaveFusion::estimarOrigen', method_exists(PwaveFusion::class, 'estimarOrigen'));
 $comprobar('PwaveFusion::agrupar', method_exists(PwaveFusion::class, 'agrupar'));
-$comprobar('RedNetworkService::registrarDeteccion', method_exists(RedNetworkService::class, 'registrarDeteccion'));
-$comprobar('RedNetworkService::alertasCercanas', method_exists(RedNetworkService::class, 'alertasCercanas'));
 
+$comprobar('RedDetections::insert', method_exists(App\Models\RedDetections::class, 'insert'));
+$comprobar('RedAlerts::activas', method_exists(App\Models\RedAlerts::class, 'activas'));
+$comprobar('AzyronAccess::during', method_exists(App\Libraries\AzyronAccess::class, 'during'));
 echo $fallos === 0 ? "\nContrato de la API Red correcto.\n" : "\n{$fallos} comprobación(es) fallaron.\n";
 exit($fallos === 0 ? 0 : 1);

@@ -45,3 +45,20 @@ Comparar entradas idénticas sobre versiones locales aisladas. Exigir paridad de
 ## Reversión por grupo
 
 Detener ante cualquier cambio inexplicado de datos o contrato, pérdida de trazabilidad o efecto externo. Antes de nuevas escrituras, restablecer código, rutas, caché y copia anterior compatibles. Después de nuevas escrituras, detener productores, capturar delta completo de altas, cambios y bajas desde el punto de corte, traducirlo en orden transaccional e incorporarlo una sola vez a una copia del esquema anterior. Validar hashes, contratos y última entrega antes de reanudar. Si no existe equivalencia o captura fiable, prohibir el corte. Una restauración simple perdería el delta. No reenviar notificaciones. Mantener respaldos y equivalencias protegidos hasta aprobación de su retiro conforme a retención.
+
+## Addendum AZYRON MVC Standard v1.1 — 2026-12-16
+
+Estado: implementacion y verificaciones locales completadas en la rama de migracion. El MER aprobado y el DDL objetivo no cambiaron.
+
+- Se retiraron `app/Modules` y `app/Shared`; la aplicacion activa no conserva dependencias `App\\Modules` ni `App\\Shared`.
+- Rutas web, API y trabajos CLI entran por controladores de entidad y sus operaciones en `app/Views`; `AzyronAccess` restringe los flujos de trabajo y sus escrituras dependen de `azyronPersist` y del modelo propietario.
+- Adaptadores externos, algoritmos, contratos de transporte y componentes visuales reutilizables residen en `app/Libraries` y `app/Templates`. No hay controladores paralelos de negocio ni repositorios funcionales.
+- Se mantienen 8 tablas funcionales, 8 modelos, 8 controladores, 8 directorios de vistas, 40 operaciones, 200 archivos y 40 permisos.
+- La autenticacion de las API conserva `X-SIGRA-KEY`, Bearer y los tokens de dispositivo existentes. No se agregaron tablas de usuarios ni un proveedor de identidad nuevo.
+- Las escrituras GET siguen bloqueadas; las rutas de consulta y sincronizacion publica son de solo lectura. La sincronizacion continua por el comando `php spark sigra:sync`.
+- `EntityRecord` y `AzyronAccess` se alinearon con PSR-4; Composer autoload optimizado termina sin advertencias.
+- El esquema se verifico localmente: 8 tablas, 122 columnas, 8 PK, 6 FK, 14 CHECK, 46 indices y cero AUTO_INCREMENT.
+
+El piloto queda servido solo localmente para revision manual. La base usada es `sigra_azyron_test` en 127.0.0.1; FCM esta desactivado. No se uso la base de origen, credenciales de produccion, notificaciones reales ni despliegue.
+
+Detalles de pruebas, limites pendientes y pasos manuales: ver `TEST_RESULTS.md`, `ARCHITECTURE_COMPLIANCE.md` y `PENDING_ISSUES.md`.

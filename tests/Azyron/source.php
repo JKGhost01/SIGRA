@@ -1,6 +1,6 @@
 <?php
 defined('APPPATH') || exit;
-return new class implements \App\Modules\SeismicIngestion\Domain\Contracts\SeismicSource {
+return new class implements \App\Libraries\SeismicSource {
     public function name(): string { return 'SGC'; }
     public function fetch(): array
     {

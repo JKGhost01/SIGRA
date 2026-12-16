@@ -30,3 +30,20 @@ Aprobar antes del cambio cómo se direccionan salud, páginas legales, idioma, r
 - PK y FK internas CHAR(13) ASCII con collation binaria compatible, patrón ^[0-9A-F]{13}$ y sin autoincremento. Helper exclusivo del servidor. Ratificar random_bytes frente a uniqid. Con 52 bits aleatorios y un millón de inserciones en una tabla, la probabilidad aproximada de al menos una colisión antes de reintentos es 0,011 %. Imponer PK y reintento acotado solo ante colisión de la PK generada.
 - No truncar claves, convertir cadenas a entero ni inferir identidad por longitud. Conservar equivalencia biyectiva por tabla y tipo original para BIGINT, sismos.id y batch_id. Acordar almacenamiento y generación de equivalentes antiguos para altas posteriores al corte. Los UUID, tokens, HMAC, candidate_id y claves de fuentes tienen semántica independiente.
 - Para las seis relaciones del [MER](CURRENT_DATABASE.md) conservar nulabilidad y únicos. Proponer inicialmente RESTRICT en actualizaciones y borrados hasta resolver retención, anonimización y orden de purga. No activar FK sobre huérfanos. Revisar índices de búsqueda inversa, carga y bloqueos. No asumir cascadas ni inventar fechas históricas.
+
+## Addendum AZYRON MVC Standard v1.1 — 2026-12-16
+
+Estado: implementacion y verificaciones locales completadas en la rama de migracion. El MER aprobado y el DDL objetivo no cambiaron.
+
+- Se retiraron `app/Modules` y `app/Shared`; la aplicacion activa no conserva dependencias `App\\Modules` ni `App\\Shared`.
+- Rutas web, API y trabajos CLI entran por controladores de entidad y sus operaciones en `app/Views`; `AzyronAccess` restringe los flujos de trabajo y sus escrituras dependen de `azyronPersist` y del modelo propietario.
+- Adaptadores externos, algoritmos, contratos de transporte y componentes visuales reutilizables residen en `app/Libraries` y `app/Templates`. No hay controladores paralelos de negocio ni repositorios funcionales.
+- Se mantienen 8 tablas funcionales, 8 modelos, 8 controladores, 8 directorios de vistas, 40 operaciones, 200 archivos y 40 permisos.
+- La autenticacion de las API conserva `X-SIGRA-KEY`, Bearer y los tokens de dispositivo existentes. No se agregaron tablas de usuarios ni un proveedor de identidad nuevo.
+- Las escrituras GET siguen bloqueadas; las rutas de consulta y sincronizacion publica son de solo lectura. La sincronizacion continua por el comando `php spark sigra:sync`.
+- `EntityRecord` y `AzyronAccess` se alinearon con PSR-4; Composer autoload optimizado termina sin advertencias.
+- El esquema se verifico localmente: 8 tablas, 122 columnas, 8 PK, 6 FK, 14 CHECK, 46 indices y cero AUTO_INCREMENT.
+
+El piloto queda servido solo localmente para revision manual. La base usada es `sigra_azyron_test` en 127.0.0.1; FCM esta desactivado. No se uso la base de origen, credenciales de produccion, notificaciones reales ni despliegue.
+
+Detalles de pruebas, limites pendientes y pasos manuales: ver `TEST_RESULTS.md`, `ARCHITECTURE_COMPLIANCE.md` y `PENDING_ISSUES.md`.

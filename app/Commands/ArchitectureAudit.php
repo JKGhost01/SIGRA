@@ -31,6 +31,20 @@ final class ArchitectureAudit extends BaseCommand
     {
         $db=db_connect();
         if ($db->database!=='sigra_azyron_test' || $db->hostname!=='127.0.0.1') return EXIT_ERROR;
+        $this->verify(!is_dir(APPPATH.'Modules'),'Legacy functional Modules tree must be removed');
+        $this->verify(!is_dir(APPPATH.'Shared'),'Legacy Shared parallel layer must be removed');
+        $this->verify(!is_dir(ROOTPATH.'legacy/app'),'Legacy application archive must not remain in the active project tree');
+        foreach (['CitizenReportService.php','RedNetworkService.php','QuakeSyncService.php'] as $wrapper) $this->verify(!is_file(APPPATH.'Libraries/'.$wrapper),'Legacy use-case facade remains: '.$wrapper);
+        foreach (['SigraSync'=>'sigra:sync','RedEstado'=>'red:estado','CancelAlert'=>'sigra:alert-cancel','RedLimpiar'=>'red:limpiar','SigraDbOptimize'=>'sigra:db-optimize'] as $command=>$flow) {
+            $source=is_file(APPPATH.'Commands/'.$command.'.php')?file_get_contents(APPPATH.'Commands/'.$command.'.php'):'';
+            $this->verify(str_contains($source,'AzyronAccess::during(\''.$flow.'\''),'CLI flow lacks its protected MVC entry: '.$flow);
+        }
+        $active=new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(APPPATH));
+        foreach ($active as $file) {
+            if ($file->getExtension()!=='php') continue;
+            $source=file_get_contents($file->getPathname());
+            $this->verify(!str_contains($source,'App\\Modules\\') && !str_contains($source,'App\\Shared\\'),$file->getPathname().' depends on a legacy architecture namespace');
+        }
         $doc=file_get_contents(ROOTPATH.'docs/migration/TARGET_DATABASE.md');
         if (!preg_match('/~~~sql\s+(CREATE TABLE .+?)\s*~~~/s',$doc,$sql)) return EXIT_ERROR;
         preg_match_all('/CREATE TABLE (\w+) \(\R(.+?)\R\) ENGINE/s',$sql[1],$tables,PREG_SET_ORDER);

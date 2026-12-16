@@ -24,7 +24,7 @@ class RedLimpiar extends BaseCommand
         $days=$dias;
         $history=0;
         $db=db_connect();
-        [$expiradas,$entregas,$detecciones,$alertas,$dispositivos,$sismos]=\AzyronAccess::during('red:limpiar',function () use ($days,$history,$db) {
+        [$expiradas,$entregas,$detecciones,$alertas,$dispositivos,$sismos]=\App\Libraries\AzyronAccess::during('red:limpiar',function () use ($days,$history,$db) {
             $db->transBegin();
             try {
                 $alerts=new \App\Models\RedAlerts();

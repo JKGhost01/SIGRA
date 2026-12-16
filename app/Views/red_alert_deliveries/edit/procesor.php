@@ -4,7 +4,7 @@ defined('APPPATH') || exit;
 if (($permission ?? '') !== 'red_alert_deliveries.edit') return require __DIR__.'/deny.php';
 if (empty($validated)) return require __DIR__.'/deny.php';
 if (!empty($internal)) {
-    if (!AzyronAccess::permits($permission)) return require __DIR__.'/deny.php';
+    if (!\App\Libraries\AzyronAccess::permits($permission)) return require __DIR__.'/deny.php';
     return match ($method) {
         'update' => $owner->update(...$values),
         default => throw new LogicException('Unexpected operation'),

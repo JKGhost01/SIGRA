@@ -15,7 +15,7 @@ async function request(port,path,authorized) {
 (async()=>{
     for(const prefix of ['api/','api/v1/']) for(const route of ['red/config','red/health','sismos/recent','sismos/detalle/SGC-LOCAL-TEST','sismos/detalle/absent','sismos/recent?lat=200&lng=4','sismos/ultimo','sismos/alertas']){
         const path=prefix+route;
-        const [before,after]=await Promise.all([18742,18741].map(p=>request(p,path,true)));
+        const [before,after]=await Promise.all([18741,18743].map(p=>request(p,path,true)));
         assert(before.status<500);
         assert.deepEqual({...after,body:shape(after.body)},{...before,body:shape(before.body)},path);
         if(route.endsWith('SGC-LOCAL-TEST')) {
