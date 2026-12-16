@@ -16,7 +16,7 @@ final class ApiAuthentication implements FilterInterface
         $expected = $network ? config(\Config\Red::class)->appKey : config(\Config\Sigra::class)->apiToken;
         $received = $network ? trim($request->getHeaderLine('X-SIGRA-KEY')) : '';
         if ($received === '' && preg_match('/^Bearer[ \t]+([^ \t]+)$/i', trim($request->getHeaderLine('Authorization')), $m)) $received = $m[1];
-        $allowed = $expected === '' ? ENVIRONMENT !== 'production' : ($received !== '' && hash_equals($expected, $received));
+        $allowed = $expected !== '' && ($received !== '' && hash_equals($expected, $received));
         if ($allowed) return null;
         $sigra = config(\Config\Sigra::class);
         $response = service('response')

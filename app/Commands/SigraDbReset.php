@@ -54,6 +54,7 @@ class SigraDbReset extends BaseCommand
 
     public function run(array $params): void
     {
+        if (db_connect()->database==='sigra_azyron_test') throw new \LogicException('Reset is not supported in the isolated migration');
         $force  = (bool) CLI::getOption('force');
         $noSeed = (bool) CLI::getOption('no-seed');
 

@@ -183,3 +183,12 @@ final class FakeAlertDecisionLog implements \App\Modules\Alerting\Application\Co
         isset($this->hooks['record']) ? ($this->hooks['record'])($decision) : null;
     }
 }
+
+if (!function_exists('azyronPersist')) {
+    // In-memory doubles only. The framework-backed tests use the real authorization boundary.
+    function azyronPersist(object $owner,string $method,mixed ...$args): mixed
+    {
+        if ((new ReflectionClass($owner))->getFileName()!==__FILE__) throw new LogicException('Only network test doubles');
+        return $owner->$method(...$args);
+    }
+}

@@ -31,13 +31,14 @@ async function main() {
             // Remove external tiles; the scientific coordinate checks remain real Leaflet rendering.
             map.eachLayer(layer => { if (layer instanceof L.TileLayer) map.removeLayer(layer); });
             const coordinates = estadoMapaListado.capaSismos.getLayers().map(layer => layer.getLatLng());
+            // The assertion below measures the 1024px world at zoom 2.
+            map.setView([20, 0], 2, { animate: false });
             map.panBy([0, 2000], { animate: false });
             await new Promise(resolve => setTimeout(resolve, 350));
             const south = map.getPixelBounds();
             map.panBy([0, -4000], { animate: false });
             await new Promise(resolve => setTimeout(resolve, 350));
             const north = map.getPixelBounds();
-            map.setView([20, 0], 2, { animate: false });
             return { coordinates, south: { min: south.min.y, max: south.max.y }, north: { min: north.min.y, max: north.max.y } };
         });
         assert.deepEqual(state.coordinates, [{ lat: 4.6, lng: -74.1 }, { lat: 18.8925, lng: 145.6025 }]);

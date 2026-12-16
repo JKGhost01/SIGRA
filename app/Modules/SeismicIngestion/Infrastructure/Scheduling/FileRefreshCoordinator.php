@@ -63,7 +63,7 @@ final class FileRefreshCoordinator implements RefreshCoordinator
         return $result->timestamp > 0 && $age >= 0 && $age < max(5, $this->intervalSeconds);
     }
 
-    private function read(): CatalogRefreshResult
+    public function read(): CatalogRefreshResult
     {
         $path = $this->directory . '/catalog-refresh.json';
         $raw = is_file($path) ? file_get_contents($path) : false;

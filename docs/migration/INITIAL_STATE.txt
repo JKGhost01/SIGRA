@@ -1,0 +1,24 @@
+## release/1.4.1.0...origin/release/1.4.1.0
+ M tools/separate-mobile.sh
+ D writable/cache/.gitkeep
+ D writable/debugbar/.gitkeep
+ D writable/logs/.gitkeep
+ D writable/session/.gitkeep
+ D writable/uploads/.gitkeep
+?? AGENTS.md
+?? SIGRA_PLAN_DE_MEJORAS.md
+?? docs/migration/ACCESS_MATRIX.md
+?? docs/migration/ARCHITECTURE_AUDIT.md
+?? docs/migration/CURRENT_ARCHITECTURE.md
+?? docs/migration/CURRENT_DATABASE.md
+?? docs/migration/MIGRATION_PLAN.md
+?? docs/migration/RISK_REGISTER.md
+?? docs/migration/SOURCE_DDL.md
+?? docs/migration/TARGET_ARCHITECTURE.md
+?? docs/migration/TARGET_DATABASE.md
+f164b6eddd142959dc104c355c3767894f79836a
+
+Hash                                                             Path
+----                                                             ----
+FE48F2E2184208A3A2BAF5EC96F94E76CEEA91FCD32AF32120A82B9B2A104142 docs\migration\TARGET_SCHEMA.sql
+7A5445F32DAD403313C56C2B934F5BEC72D91F2497011560A5213490E8A602E2 tools\separate-mobile.sh

@@ -25,24 +25,13 @@ final class CiNetworkStatistics implements \App\Modules\SensorNetwork\Applicatio
             }
         }
 
-        $db = db_connect();
+        $signals = new \App\Models\RedDetections();
         $ahora = time();
         $onlineDesde = date('Y-m-d H:i:s', $ahora - ($this->config->deviceOnlineMinutes * 60));
         $desde24 = date('Y-m-d H:i:s', $ahora - 86400);
 
-        $totalDispositivos = $db->table('red_devices')->where('status', 'active')->countAllResults();
-        $online = $db->table('red_devices')
-            ->where('status', 'active')
-            ->where('last_seen_at >=', $onlineDesde)
-            ->countAllResults();
-        $monitoreando = $db->table('red_devices')
-            ->where('status', 'active')
-            ->where('monitoring_enabled', 1)
-            ->where('last_seen_at >=', $onlineDesde)
-            ->countAllResults();
-        $detecciones24 = $db->table('red_detections')
-            ->where('detected_at_ms >=', ($ahora - 86400) * 1000)
-            ->countAllResults();
+        [$totalDispositivos,$online,$monitoreando]=(new \App\Models\RedDevices())->activity($onlineDesde);
+        $detecciones24=$signals->contarDesde(($ahora-86400)*1000);
         $alerts = $this->alerts->summary($desde24);
         $alertas24 = $alerts['count']; $ultima = $alerts['last']; $recientes = $alerts['recent'];
 
@@ -56,11 +45,7 @@ final class CiNetworkStatistics implements \App\Modules\SensorNetwork\Applicatio
             ];
         }
 
-        $detecciones = $db->table('red_detections')
-            ->where('detected_at_ms >=', ($ahora - 1800) * 1000)
-            ->orderBy('detected_at_ms', 'DESC')
-            ->get(80)
-            ->getResultArray();
+        $detecciones=$signals->publicPoints(($ahora-1800)*1000);
 
         $puntosDeteccion = [];
         foreach ($detecciones as $deteccion) {

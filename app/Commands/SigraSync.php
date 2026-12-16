@@ -27,7 +27,7 @@ class SigraSync extends BaseCommand
     {
         $inicio = microtime(true);
         CLI::write('Inicio UTC: ' . gmdate('c'));
-        $refresh = service('catalogRefresh')->handle();
+        $refresh = \AzyronAccess::during('sigra:sync', fn()=>service('catalogRefresh')->handle(ENVIRONMENT==='development' && env('SIGRA_LOCAL_FIXTURE',false)===true && (bool)getenv('SIGRA_LOCAL_EVENT')));
         $resultado = ['fuentes' => $refresh->sources, 'guardados' => $refresh->synced ? $refresh->saved : 0, 'errores' => $refresh->errors];
         if (!$refresh->synced) {
             CLI::write('Se conserva el catálogo: intervalo, bloqueo o pausa del proveedor.', 'yellow');

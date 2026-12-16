@@ -27,7 +27,7 @@ spl_autoload_register(static function (string $class): void {
     }
 });
 
-use App\Controllers\ApiRed;
+require __DIR__.'/Azyron/bootstrap.php';
 use App\Libraries\PwaveFusion;
 use App\Libraries\RedNetworkService;
 
@@ -42,8 +42,16 @@ $comprobar = static function (string $nombre, bool $ok) use (&$fallos): void {
 };
 
 $metodos = ['config', 'red', 'health', 'registro', 'estado', 'deteccion', 'alertas', 'desactivar'];
-foreach ($metodos as $metodo) {
-    $comprobar("ApiRed::{$metodo}", method_exists(ApiRed::class, $metodo));
+$router=service('routes');
+$router->loadRoutes();
+foreach (['api/red','api/v1/red'] as $prefix) {
+    foreach ($metodos as $metodo) {
+        $verb=in_array($metodo,['config','red','health','alertas'],true)?'GET':'POST';
+        $path=$prefix.'/'.$metodo;
+        $handler=$router->getRoutes($verb)[$path]??'';
+        [$controller,$operation]=array_pad(explode('::',explode('/',$handler)[0]),2,'');
+        $comprobar("$verb $path", $controller!=='' && method_exists($controller,$operation));
+    }
 }
 
 $comprobar('PwaveFusion::estimarOrigen', method_exists(PwaveFusion::class, 'estimarOrigen'));

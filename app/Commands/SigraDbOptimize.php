@@ -28,42 +28,35 @@ class SigraDbOptimize extends BaseCommand
 
     public function run(array $params): void
     {
-        $db = db_connect();
         $sigra = config(\Config\Sigra::class);
         $red = config(\Config\Red::class);
 
         $diasRed = max(1, $red->retentionDays);
-        $limiteRed = date('Y-m-d H:i:s', time() - ($diasRed * 86400));
-        $limiteRedMs = (time() - ($diasRed * 86400)) * 1000;
-
-        $db->table('red_alert_deliveries')->where('created_at <', $limiteRed)->delete();
-        $entregas = $db->affectedRows();
-
-        $db->table('red_detections')->where('detected_at_ms <', $limiteRedMs)->delete();
-        $detecciones = $db->affectedRows();
-
-        $db->table('red_alerts')->where('expires_at <', $limiteRed)->delete();
-        $alertas = $db->affectedRows();
-
-        // Entregas cuyo alerta ya no existe (no hay FOREIGN KEY a propósito).
-        $db->query(
-            'DELETE d FROM red_alert_deliveries d '
-            . 'LEFT JOIN red_alerts a ON a.id = d.alert_id WHERE a.id IS NULL'
-        );
-        $huerfanas = $db->affectedRows();
-
-        $db->table('red_devices')
-            ->where('status', 'inactive')
-            ->where('updated_at <', $limiteRed)
-            ->delete();
-        $dispositivos = $db->affectedRows();
-
-        $sismos = 0;
-        if ($sigra->sismosRetentionDays > 0) {
-            $limiteSismos = date('Y-m-d H:i:s', time() - ($sigra->sismosRetentionDays * 86400));
-            $db->table('sismos')->where('fecha_hora <', $limiteSismos)->delete();
-            $sismos = $db->affectedRows();
-        }
+        $days=$diasRed;
+        $history=$sigra->sismosRetentionDays;
+        $db=db_connect();
+        [$expiradas,$entregas,$detecciones,$alertas,$dispositivos,$sismos]=\AzyronAccess::during('sigra:db-optimize',function () use ($days,$history,$db) {
+            $db->transBegin();
+            try {
+                $alerts=new \App\Models\RedAlerts();
+                \azyronPersist($alerts,'expirarVencidas');
+                $counts=[
+                    $db->affectedRows(),
+                    \azyronPersist(new \App\Models\RedAlertDeliveries(),'purge',$days),
+                    \azyronPersist(new \App\Models\RedDetections(),'purge',$days),
+                    \azyronPersist($alerts,'purge',$days),
+                    \azyronPersist(new \App\Models\RedDevices(),'purge',$days),
+                    $history>0 ? \azyronPersist(new \App\Models\SeismicEvents(),'purge',$history) : 0,
+                ];
+                if (!$db->transStatus()) throw new \RuntimeException('Maintenance failed');
+                $db->transCommit();
+                return $counts;
+            } catch (\Throwable $error) {
+                $db->transRollback();
+                throw $error;
+            }
+        });
+        $huerfanas=0;
 
         CLI::write('Retención red: ' . $diasRed . ' días; histórico: '
             . ($sigra->sismosRetentionDays > 0 ? $sigra->sismosRetentionDays . ' días' : 'sin límite'), 'cyan');

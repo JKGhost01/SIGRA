@@ -54,7 +54,7 @@ final class SyncEventsHandler
                 $this->logger->error('Report reconciliation: {message}', ['message' => $error->getMessage()]);
             }
         }
-        $this->audit?->record([
+        if ($this->audit) \azyronPersist($this->audit,'record', [
             'batch_id' => $batchId, 'started_at_utc' => $startTime->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
             'finished_at_utc' => ($this->clock?->now() ?? new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
             'duration_ms' => (int) round((microtime(true) - $started) * 1000), 'saved_count' => $saved,

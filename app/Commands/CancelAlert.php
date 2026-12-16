@@ -14,7 +14,7 @@ final class CancelAlert extends BaseCommand
     public function run(array $params): void
     {
         if (count($params) < 2) { CLI::error($this->usage); return; }
-        service('alerting')->cancel($params[0], implode(' ', array_slice($params, 1)));
+        \AzyronAccess::during('sigra:alert-cancel', fn()=>service('alerting')->cancel($params[0], implode(' ', array_slice($params, 1))));
         CLI::write('Alerta cancelada; futuras consultas ya no la incluyen.');
     }
 }

@@ -40,7 +40,7 @@ final class AlertDeliveryHandler
             }
 
             $eta = $this->fusion->segundosHastaOndaS((int) ($alerta['origin_time_ms'] ?? $ahoraMs), $distancia, $ahoraMs);
-            $deliveryId = (int) $this->deliveries->insert([
+            $deliveryId = (int) \azyronPersist($this->deliveries,'insert', [
                 'alert_id' => (int) $alerta['id'],
                 'device_id' => (int) $dispositivo['id'],
                 'distance_km' => round($distancia, 1),
@@ -75,7 +75,7 @@ final class AlertDeliveryHandler
                 ],
             );
 
-            $this->deliveries->update($deliveryId, [
+            \azyronPersist($this->deliveries,'update', $deliveryId, [
                 'channel' => 'push',
                 'status' => $ok ? 'sent' : 'failed',
                 'sent_at' => $ok ? $this->localDate($this->clock->now()->getTimestamp()) : null,

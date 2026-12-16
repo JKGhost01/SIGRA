@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Config;
 
 use CodeIgniter\Config\BaseService;
-use App\Modules\SeismicCatalog\Infrastructure\Persistence\CiSeismicEventRepository;
-use App\Modules\SeismicCatalog\Infrastructure\Persistence\CiReportEvidenceCatalog;
+use App\Models\SeismicEvents;
+
 use App\Modules\SeismicCatalog\Infrastructure\Persistence\CiEventWriter;
 use App\Modules\SeismicCatalog\Application\Queries\ListEvents\ListEventsHandler;
 use App\Modules\SeismicCatalog\Application\Queries\GetEvent\GetEventHandler;
 use App\Modules\SeismicCatalog\Application\Queries\ListHistory\ListHistoryHandler;
 use App\Modules\CitizenReports\Domain\{ReportPolicy, ReportValidator, CitizenReportMatcher};
-use App\Modules\CitizenReports\Infrastructure\Persistence\CiCitizenReportRepository;
+
 use App\Modules\CitizenReports\Application\Commands\ReconcileReports\ReconcileReportsHandler;
 use App\Modules\CitizenReports\Application\Commands\SubmitReport\SubmitCitizenReportHandler;
 use App\Modules\SeismicIngestion\Application\Commands\SyncEvents\SyncEventsHandler;
@@ -27,10 +27,10 @@ class Services extends BaseService
         if ($getShared) return static::getSharedInstance('sigraClock');
         return new \App\Shared\Infrastructure\SystemClock();
     }
-    public static function catalogReader(bool $getShared = true): CiSeismicEventRepository
+    public static function catalogReader(bool $getShared = true): SeismicEvents
     {
         if ($getShared) return static::getSharedInstance('catalogReader');
-        return new CiSeismicEventRepository(new \App\Models\SismoModel());
+        return new SeismicEvents();
     }
     public static function listEvents(bool $getShared = true): ListEventsHandler
     {
@@ -58,18 +58,18 @@ class Services extends BaseService
         if ($getShared && $config === null) return static::getSharedInstance('reportValidator');
         return new ReportValidator(static::reportPolicy($config), new \DateTimeZone(date_default_timezone_get()));
     }
-    public static function reconcileCitizenReports(bool $getShared = true, ?\App\Models\CitizenReportStore $store = null, ?CitizenReports $config = null): ReconcileReportsHandler
+    public static function reconcileCitizenReports(bool $getShared = true, ?\App\Models\CitizenReports $store = null, ?CitizenReports $config = null): ReconcileReportsHandler
     {
         if ($getShared && $store === null && $config === null) return static::getSharedInstance('reconcileCitizenReports');
         $db = $store?->db ?? db_connect();
         $policy = static::reportPolicy($config);
-        return new ReconcileReportsHandler($store ?? new CiCitizenReportRepository($db), $store ?? new CiReportEvidenceCatalog($db),
+        return new ReconcileReportsHandler($store ?? new \App\Models\CitizenReports($db), new \App\Models\SeismicEvents($db),
             new CitizenReportMatcher($policy), $policy, static::sigraClock(), new \DateTimeZone(date_default_timezone_get()));
     }
-    public static function submitCitizenReport(bool $getShared = true, ?\App\Models\CitizenReportStore $store = null, ?CitizenReports $config = null): SubmitCitizenReportHandler
+    public static function submitCitizenReport(bool $getShared = true, ?\App\Models\CitizenReports $store = null, ?CitizenReports $config = null): SubmitCitizenReportHandler
     {
         if ($getShared && $store === null && $config === null) return static::getSharedInstance('submitCitizenReport');
-        return new SubmitCitizenReportHandler($store ?? new CiCitizenReportRepository(db_connect()),
+        return new SubmitCitizenReportHandler($store ?? new \App\Models\CitizenReports(db_connect()),
             static::reportValidator(false, $config), static::reportPolicy($config), static::sigraClock(),
             static::reconcileCitizenReports(false, $store, $config), service('logger'), new \DateTimeZone(date_default_timezone_get()));
     }
@@ -83,11 +83,14 @@ class Services extends BaseService
         if ($q->geonetEnabled) $sources[] = new \App\Modules\SeismicIngestion\Infrastructure\Sources\AdditionalGeoJsonSource('GEONET', $q);
         if ($q->geofonEnabled) $sources[] = new \App\Modules\SeismicIngestion\Infrastructure\Sources\AdditionalGeoJsonSource('GEOFON', $q);
         if ($q->ingvEnabled) $sources[] = new \App\Modules\SeismicIngestion\Infrastructure\Sources\AdditionalGeoJsonSource('INGV', $q);
-        return new SyncEventsHandler($sources, new CiEventWriter(new \App\Models\SismoModel()),
+        if (ENVIRONMENT==='development' && env('SIGRA_LOCAL_FIXTURE',false)===true && db_connect()->database==='sigra_azyron_test') {
+            $sources=[require ROOTPATH.'tests/Azyron/source.php'];
+        }
+        return new SyncEventsHandler($sources, new CiEventWriter(new \App\Models\SeismicEvents()),
             new EventDeduplicator($q->dedupeSeconds, $q->dedupeDistanceKm, $q->dedupeMagnitudeDelta), $q->dedupeCrossSource,
             static::reconcileCitizenReports(), service('logger'),
             new \App\Modules\Alerting\Application\OfficialEventNotifier(static::alerting(), static::sigraClock(), service('logger')),
-            new \App\Modules\SeismicIngestion\Infrastructure\Persistence\CiIngestionAuditRepository(db_connect()), static::sigraClock());
+            new \App\Models\SigraIngestionBatches(), static::sigraClock());
     }
     public static function catalogRefresh(bool $getShared = true): \App\Modules\SeismicIngestion\Application\Commands\RefreshCatalog\RefreshCatalogHandler
     {
@@ -155,15 +158,15 @@ class Services extends BaseService
     {
         if ($getShared && $config === null) return static::getSharedInstance('sensorNetwork');
         $settings = static::networkSettings($config);
-        $devices = new \App\Modules\SensorNetwork\Infrastructure\Persistence\CiDeviceRepository(new \App\Models\RedDeviceModel());
-        $detections = new \App\Modules\SensorNetwork\Infrastructure\Persistence\CiDetectionRepository(new \App\Models\RedDetectionModel());
+        $devices = new \App\Models\RedDevices();
+        $detections = new \App\Models\RedDetections();
         $cache = new \App\Shared\Infrastructure\CiCacheStore();
         $alerts = static::alerting(false, $config, $devices, $detections, $cache);
         return new \App\Modules\SensorNetwork\Application\SensorNetworkService($settings, $devices, $detections, $alerts,
             new \App\Modules\SensorNetwork\Infrastructure\Persistence\CiNetworkStatistics($settings, $devices, $cache,
-                new \App\Modules\Alerting\Infrastructure\Persistence\CiAlertStatisticsReader(db_connect())),
+                new \App\Models\RedAlerts()),
             static::sigraClock(), new \DateTimeZone(date_default_timezone_get()), config(Sigra::class)->version, config(Sigra::class)->apiVersion,
-            new \App\Modules\SensorNetwork\Application\Commands\RegisterDetection\RegisterDetectionHandler($settings, $devices, $detections, $alerts, static::sigraClock(), new \DateTimeZone(date_default_timezone_get())));
+            new \App\Modules\SensorNetwork\Application\Commands\RegisterDetection\RegisterDetectionHandler($settings, $devices, $detections, $alerts, static::sigraClock(), new \DateTimeZone(date_default_timezone_get()), new \App\Shared\Infrastructure\CiTransactionManager(db_connect())));
     }
     public static function alerting(bool $getShared = true, ?Red $config = null,
         ?\App\Modules\SensorNetwork\Application\Contracts\DeviceRepository $devices = null,
@@ -174,18 +177,18 @@ class Services extends BaseService
         $c = $config ?? config(Red::class); $settings = static::networkSettings($c);
         return new \App\Modules\Alerting\Application\AlertingService($settings,
             new \App\Modules\Alerting\Domain\PwaveFusion($settings->pWaveVelocityKmS, $settings->sWaveVelocityKmS, $settings->defaultDepthKm),
-            $devices ?? new \App\Modules\SensorNetwork\Infrastructure\Persistence\CiDeviceRepository(new \App\Models\RedDeviceModel()),
-            $detections ?? new \App\Modules\SensorNetwork\Infrastructure\Persistence\CiDetectionRepository(new \App\Models\RedDetectionModel()),
-            new \App\Modules\Alerting\Infrastructure\Persistence\CiAlertRepository(new \App\Models\RedAlertModel()),
-            new \App\Modules\Alerting\Infrastructure\Persistence\CiDeliveryRepository(new \App\Models\RedDeliveryModel()),
+            $devices ?? new \App\Models\RedDevices(),
+            $detections ?? new \App\Models\RedDetections(),
+            new \App\Models\RedAlerts(),
+            new \App\Models\RedAlertDeliveries(),
             new \App\Modules\Alerting\Application\Commands\DeliverAlert\AlertDeliveryHandler($settings,
                 new \App\Modules\Alerting\Domain\PwaveFusion($settings->pWaveVelocityKmS, $settings->sWaveVelocityKmS, $settings->defaultDepthKm),
-                $devices ?? new \App\Modules\SensorNetwork\Infrastructure\Persistence\CiDeviceRepository(new \App\Models\RedDeviceModel()),
-                new \App\Modules\Alerting\Infrastructure\Persistence\CiDeliveryRepository(new \App\Models\RedDeliveryModel()),
+                $devices ?? new \App\Models\RedDevices(),
+                new \App\Models\RedAlertDeliveries(),
                 new \App\Modules\Alerting\Infrastructure\FcmPublisher(new \App\Libraries\FcmService($c)),
                 static::sigraClock(), new \DateTimeZone(date_default_timezone_get())),
             static::sigraClock(), new \DateTimeZone(date_default_timezone_get()),
-            new \App\Modules\Alerting\Infrastructure\Persistence\CiAlertDecisionLog(db_connect()),
+            new \App\Models\SigraAlertDecisions(),
             new \App\Shared\Infrastructure\CiTransactionManager(db_connect()));
     }
 }

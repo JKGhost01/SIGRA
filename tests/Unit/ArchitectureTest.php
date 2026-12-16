@@ -8,7 +8,7 @@ $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/
 $count = 0;
 foreach ($files as $file) {
     if ($file->getExtension() !== 'php') continue;
-    $relative = substr($file->getPathname(), strlen($root) + 1);
+    $relative = str_replace(chr(92), '/', substr($file->getPathname(), strlen($root) + 1));
     $source = file_get_contents($file->getPathname());
     // PHP tokens avoid matching JavaScript, comments and documentation examples.
     $code = '';

@@ -20,12 +20,12 @@ final class ReconcileReportsHandler implements \App\Modules\CitizenReports\Appli
         $now ??= $this->clock->now()->getTimestamp();
         $this->reports->transaction(function () use ($now): void {
             $since = $now - $this->policy->pendingHours * 3600;
-            $this->reports->expireAndPurge($this->format($since), $this->format($now - $this->policy->retentionDays * 86400));
+            \azyronPersist($this->reports,'expireAndPurge', $this->format($since), $this->format($now - $this->policy->retentionDays * 86400));
             $events = $this->catalog->sgcEvents($this->format($since - $this->policy->matchSeconds));
             $reports = $this->reports->recentReports($this->format($since - 2 * $this->policy->matchSeconds));
             $result = $this->matcher->classify($reports, $events);
-            $this->reports->updateReports($result['reports']);
-            $this->catalog->updateCounts($result['events']);
+            \azyronPersist($this->reports,'updateReports', $result['reports']);
+            \azyronPersist($this->catalog,'updateCounts', $result['events']);
         });
     }
     private function format(int $timestamp): string

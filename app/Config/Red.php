@@ -124,7 +124,7 @@ class Red extends BaseConfig
         $this->maxDetectionsPerMinute    = (int) env('red.maxDetectionsPerMinute', $this->maxDetectionsPerMinute);
         $this->minSecondsBetweenDetections = (int) env('red.minSecondsBetweenDetections', $this->minSecondsBetweenDetections);
         $this->alertTtlMinutes           = (int) env('red.alertTtlMinutes', $this->alertTtlMinutes);
-        $this->fcmEnabled                = filter_var(env('red.fcmEnabled', $this->fcmEnabled), FILTER_VALIDATE_BOOL);
+        $this->fcmEnabled = false; // Isolated migration worktree
         $this->fcmCredentials            = (string) env('red.fcmCredentials', $this->fcmCredentials);
         $this->fcmProjectId              = (string) env('red.fcmProjectId', $this->fcmProjectId);
         $this->apkUrl                    = (string) env('red.apkUrl', $this->apkUrl);

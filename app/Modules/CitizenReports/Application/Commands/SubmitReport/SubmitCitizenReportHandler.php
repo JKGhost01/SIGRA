@@ -33,7 +33,7 @@ final class SubmitCitizenReportHandler
             }
             $consent = $command->consentVersion === null ? [] : ['consent_version' => $command->consentVersion,
                 'consent_at' => (new \DateTimeImmutable('@' . $now))->setTimezone($this->storageTimezone)->format('Y-m-d H:i:s')];
-            return $this->reports->insert($report + $consent + ['reporter_key' => $reporter, 'network_key' => $network,
+            return \azyronPersist($this->reports,'insert', $report + $consent + ['reporter_key' => $reporter, 'network_key' => $network,
                 'status' => 'pending', 'created_at' => (new \DateTimeImmutable('@' . $now))->setTimezone($this->storageTimezone)->format('Y-m-d H:i:s')]);
         });
         // A saved report remains pending if reconciliation temporarily fails.

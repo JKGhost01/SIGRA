@@ -77,10 +77,10 @@ class SensorNetworkService
         $this->aplicarUbicacion($datos, $payload);
 
         if ($existente === null) {
-            $id = (int) $this->devices->insert($datos);
+            $id = (int) \azyronPersist($this->devices,'insert', $datos);
         } else {
             $id = (int) $existente['id'];
-            $this->devices->update($id, $datos);
+            \azyronPersist($this->devices,'update', $id, $datos);
         }
 
         $device = $this->devices->find($id);
@@ -133,7 +133,7 @@ class SensorNetworkService
         }
 
         $this->aplicarUbicacion($datos, $payload);
-        $this->devices->update((int) $device['id'], $datos);
+        \azyronPersist($this->devices,'update', (int) $device['id'], $datos);
 
         $actualizado = $this->devices->find((int) $device['id']);
 
@@ -177,7 +177,7 @@ class SensorNetworkService
 
     public function desactivarDispositivo(array $device): void
     {
-        $this->devices->update((int) $device['id'], [
+        \azyronPersist($this->devices,'update', (int) $device['id'], [
             'status' => 'inactive',
             'monitoring_enabled' => 0,
             'fcm_token' => null,

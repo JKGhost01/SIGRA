@@ -12,7 +12,8 @@ final class RegisterDetectionHandler
 {
     public function __construct(private readonly NetworkSettings $config, private readonly DeviceRepository $devices,
         private readonly DetectionRepository $detections, private readonly AlertingService $alerting,
-        private readonly Clock $clock, private readonly \DateTimeZone $storageTimezone) {}
+        private readonly Clock $clock, private readonly \DateTimeZone $storageTimezone,
+        private readonly ?\App\Shared\Application\TransactionManager $transaction=null) {}
     public function handle(array $device, array $payload): array
     {
         if (($payload['simulated'] ?? false) === true) {
@@ -85,14 +86,15 @@ final class RegisterDetectionHandler
         ];
 
         $deviceId = (int) $device['id'];
-        $detectionId = (int) $this->detections->insert($datos);
-        $datos['id'] = $detectionId;
-
-        $this->devices->update($deviceId, [
-            'last_detection_at' => $this->localDate($this->clock->now()->getTimestamp()),
-            'last_seen_at' => $this->localDate($this->clock->now()->getTimestamp()),
-        ]);
-
+        $persist=function () use ($datos,$deviceId): int {
+            $id=(int)\azyronPersist($this->detections,'insert',$datos);
+            $now=$this->localDate($this->clock->now()->getTimestamp());
+            \azyronPersist($this->devices,'update',$deviceId,['last_detection_at'=>$now,'last_seen_at'=>$now]);
+            return $id;
+        };
+        $detectionId=$this->transaction ? $this->transaction->run($persist) : $persist();
+        $datos['id']=$detectionId;
+        // Alerting and delivery must only see committed observations.
         $evaluacion = $this->alerting->evaluarEvento($datos);
 
         return [

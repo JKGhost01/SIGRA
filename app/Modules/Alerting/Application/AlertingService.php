@@ -139,7 +139,7 @@ class AlertingService
         ];
 
         $alerta = $this->transactions->run(function () use ($datos, $source, $magnitud, $confianza, $dispositivos, $detecciones): array {
-            $id = (int) $this->alerts->insert($datos);
+            $id = (int) \azyronPersist($this->alerts,'insert', $datos);
             $alerta = $this->alerts->find($id);
             if (! is_array($alerta)) {
                 throw new \App\Shared\Application\OperationRejected('No fue posible crear la alerta.', 500);
@@ -230,7 +230,7 @@ class AlertingService
         $this->recordDecision($candidateId, 'confirmed_by_policy', 'experimental_thresholds_met', $resumen);
         $existente = $this->alerts->recienteCercana($origen['lat'], $origen['lng'], 100.0, 120);
         if ($existente !== null && $existente['status'] === 'active') {
-            $this->alerts->update((int) $existente['id'], [
+            \azyronPersist($this->alerts,'update', (int) $existente['id'], [
                 'magnitude_estimated' => max((float) $existente['magnitude_estimated'], $magnitud),
                 'confidence' => max((float) $existente['confidence'], $confianza),
                 'detection_count' => (int) $existente['detection_count'] + $origen['detection_count'],
@@ -255,7 +255,7 @@ class AlertingService
             }
         }
         if ($ids !== []) {
-            $this->detections->assignCluster($ids, (int) $alerta['id']);
+            \azyronPersist($this->detections,'assignCluster', $ids, (int) $alerta['id']);
         }
 
         return [
@@ -328,12 +328,12 @@ class AlertingService
         $candidate->transition(\App\Modules\Alerting\Domain\CandidateState::Cancelled);
         $this->transactions->run(function () use ($uuid, $reason, $alert): void {
             $this->recordDecision('alert:' . $uuid, 'cancelled', $reason, ['actor' => 'server_cli']);
-            $this->alerts->update((int) $alert['id'], ['status' => 'cancelled']);
+            \azyronPersist($this->alerts,'update', (int) $alert['id'], ['status' => 'cancelled']);
         });
     }
     private function recordDecision(string $id, string $state, string $reason, array $evidence): void
     {
-        $this->decisionLog->record(['candidate_id' => $id, 'state' => $state,
+        \azyronPersist($this->decisionLog,'record', ['candidate_id' => $id, 'state' => $state,
             'algorithm_version' => 'sta-lta-tdoa-v1', 'reason' => $reason,
             'evidence' => json_encode($evidence, JSON_THROW_ON_ERROR),
             'recorded_at_utc' => $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s')]);
