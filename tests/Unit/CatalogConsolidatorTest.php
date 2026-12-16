@@ -3,8 +3,8 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/bootstrap.php';
 
-use App\Modules\SeismicIngestion\Domain\Services\{CatalogConsolidator, EventDeduplicator};
-use App\Modules\SeismicCatalog\Domain\Services\SourceProvenance;
+use App\Libraries\{CatalogConsolidator, EventDeduplicator};
+use App\Libraries\SourceProvenance;
 
 $dedupe = new EventDeduplicator(120, 75);
 $catalog = new CatalogConsolidator($dedupe);

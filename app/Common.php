@@ -33,3 +33,7 @@ if (! function_exists('sigra_date')) {
         return date('d', $timestamp) . ' ' . $months[(int) date('n', $timestamp) - 1] . ' ' . date('Y · H:i', $timestamp);
     }
 }
+
+require_once APPPATH.'Helpers/azyron_access_helper.php';
+
+require_once APPPATH.'Helpers/sigra_payload_helper.php';

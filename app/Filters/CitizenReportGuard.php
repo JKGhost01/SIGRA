@@ -9,6 +9,12 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 class CitizenReportGuard implements FilterInterface
 {
+    private static ?\WeakMap $valid = null;
+    public static function passed(object $request): bool
+    {
+        return self::$valid[$request] ?? false;
+    }
+
     public function before(RequestInterface $request, $arguments = null)
     {
         service('response')->setHeader('Cache-Control', 'no-store, max-age=0');
@@ -21,6 +27,8 @@ class CitizenReportGuard implements FilterInterface
                 esc(lang('Sigra.reportRejected')) . ' <a href="' . esc(site_url('sismos/create'), 'attr') . '">'
                 . esc(lang('Sigra.navReport')) . '</a>');
         }
+        self::$valid ??= new \WeakMap();
+        self::$valid[$request]=true;
         return null;
     }
 

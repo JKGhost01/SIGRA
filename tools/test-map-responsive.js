@@ -117,12 +117,12 @@ async function main() {
                 assert.equal(await page.locator('#mobile-events-toggle').evaluate(el => el === document.activeElement), true);
                 assert.equal(await page.locator('.map-stage').evaluate(el => el.inert), false);
                 if (width === 390) {
-                    await page.screenshot({ path: '/tmp/sigra-mobile-' + engine + '.png' });
+                    await page.screenshot({ path: require('node:os').tmpdir() + '/sigra-mobile-' + engine + '.png' });
                     await page.locator('#mobile-events-toggle').click();
                     await page.locator('#eventos-detalle').evaluate(el => el.scrollTop = 0);
-                    await page.screenshot({ path: '/tmp/sigra-mobile-sheet-' + engine + '.png' });
+                    await page.screenshot({ path: require('node:os').tmpdir() + '/sigra-mobile-sheet-' + engine + '.png' });
                     await page.evaluate(() => document.documentElement.dataset.bsTheme = 'dark');
-                    await page.screenshot({ path: '/tmp/sigra-mobile-sheet-dark-' + engine + '.png' });
+                    await page.screenshot({ path: require('node:os').tmpdir() + '/sigra-mobile-sheet-dark-' + engine + '.png' });
                     // Mobile keyboards can shrink visualViewport without changing innerHeight.
                     await page.evaluate(() => {
                         Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => 480 });

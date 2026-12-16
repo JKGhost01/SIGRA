@@ -193,6 +193,13 @@ class Database extends Config
     public function __construct()
     {
         parent::__construct();
+        // This worktree is local only. Do not inherit a deployment connection.
+        $this->default = array_replace($this->default, [
+            'DSN'=>'', 'hostname'=>'127.0.0.1','database'=>'sigra_azyron_test',
+            'DBDriver'=>'MySQLi','port'=>3306,'DBPrefix'=>'','strictOn'=>true,
+            'username'=>getenv('SIGRA_LOCAL_USER') ?: 'root',
+            'password'=>getenv('SIGRA_LOCAL_PASSWORD') ?: '',
+        ]);
 
         // Ensure that we always set the database group to 'tests' if
         // we are currently running an automated test suite, so that

@@ -10,8 +10,8 @@ $paths->envDirectory = sys_get_temp_dir() . '/sigra-provider-tests-no-env-' . bi
 CodeIgniter\Boot::bootConsole($paths);
 require dirname(__DIR__) . '/bootstrap.php';
 
-use App\Modules\SeismicIngestion\Infrastructure\Sources\{FeedTransport, SgcClient, UsgsClient};
-use App\Shared\Domain\ExternalUrl;
+use App\Libraries\{FeedTransport, SgcClient, UsgsClient};
+use App\Libraries\ExternalUrl;
 
 foreach (['SGC' => 'sgc-synthetic-event.json', 'USGS' => 'usgs-public-event.json'] as $source => $file) {
     $fixture = json_decode(file_get_contents(dirname(__DIR__) . '/Contract/fixtures/providers/' . $file), true, 512, JSON_THROW_ON_ERROR);
@@ -97,7 +97,7 @@ foreach (['EMSC', 'GEONET'] as $source) {
         public function json(string $url, int $timeoutSeconds, array $headers): array { return $this->payload; }
     };
     $transport->payload = ['features' => [$feature]];
-    $client = new App\Modules\SeismicIngestion\Infrastructure\Sources\AdditionalGeoJsonSource($source, new Config\Quakes(), $transport);
+    $client = new App\Libraries\AdditionalGeoJsonSource($source, new Config\Quakes(), $transport);
     $result = $client->fetch();
     expectArchitecture(count($result) === 1 && $result[0]['fuente'] === $source, 'New source observation rejected');
     expectArchitecture($result[0]['latitud'] === -40.0 && $result[0]['longitud'] === 174.0 && $result[0]['profundidad'] === 12.0, 'Coordinates/depth swapped');
@@ -115,7 +115,7 @@ foreach (['EMSC', 'GEONET'] as $source) {
     }
     $transport->payload = ['not_features' => []];
     try { $client->fetch(); throw new LogicException('Invalid provider payload accepted'); }
-    catch (App\Modules\SeismicIngestion\Domain\Contracts\SourceUnavailable) {}
+    catch (App\Libraries\SourceUnavailable) {}
 }
 foreach (['GEOFON', 'INGV'] as $source) {
     $fixture = json_decode(file_get_contents(dirname(__DIR__) . '/Contract/fixtures/providers/' . strtolower($source) . '-public-event.json'), true);
@@ -124,7 +124,7 @@ foreach (['GEOFON', 'INGV'] as $source) {
         public function __construct(public array $payload) {}
         public function json(string $url, int $timeoutSeconds, array $headers): array { return $this->payload; }
     };
-    $client = new App\Modules\SeismicIngestion\Infrastructure\Sources\AdditionalGeoJsonSource($source, new Config\Quakes(), $transport);
+    $client = new App\Libraries\AdditionalGeoJsonSource($source, new Config\Quakes(), $transport);
     $events = $client->fetch();
     $c = $fixture['features'][0]['geometry']['coordinates'];
     expectArchitecture(count($events) === 1 && $events[0]['fuente'] === $source, 'New official source rejected');
@@ -163,8 +163,8 @@ expectArchitecture(count($summary) === 1 && str_ends_with($summaryTransport->url
 $q->windowDays = 8;
 (new UsgsClient($q, $summaryTransport))->obtenerEventos();
 expectArchitecture(str_contains($summaryTransport->url, '/fdsnws/event/1/query?'), 'Custom USGS window lost FDSN support');
-expectArchitecture(\App\Modules\SeismicIngestion\Domain\Services\ProviderEventValidator::scientificFields(90, 180, -2, null), 'Valid positive coordinate boundary rejected');
-expectArchitecture(\App\Modules\SeismicIngestion\Domain\Services\ProviderEventValidator::scientificFields(-90, -180, 10, 1000), 'Valid negative coordinate boundary rejected');
+expectArchitecture(\App\Libraries\ProviderEventValidator::scientificFields(90, 180, -2, null), 'Valid positive coordinate boundary rejected');
+expectArchitecture(\App\Libraries\ProviderEventValidator::scientificFields(-90, -180, 10, 1000), 'Valid negative coordinate boundary rejected');
 foreach (['javascript:alert(1)', 'data:text/html,<script>', 'https://user:password@example.org/', "https://example.org/\nattack", ['url']] as $url) {
     expectArchitecture(ExternalUrl::http($url) === null, 'Unsafe external URL survived');
 }

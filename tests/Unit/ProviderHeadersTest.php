@@ -10,12 +10,12 @@ $paths->envDirectory = sys_get_temp_dir() . '/sigra-header-tests-no-env-' . bin2
 CodeIgniter\Boot::bootConsole($paths);
 require dirname(__DIR__) . '/bootstrap.php';
 
-use App\Modules\SeismicIngestion\Infrastructure\Sources\CiFeedTransport;
+use App\Libraries\CiFeedTransport;
 use CodeIgniter\HTTP\Response;
 
 $directory = sys_get_temp_dir() . '/sigra-header-tests-' . bin2hex(random_bytes(8));
 mkdir($directory, 0700);
-$clock = new class implements App\Shared\Domain\Clock {
+$clock = new class implements App\Libraries\Clock {
     public int $timestamp = 1800000000;
     public function now(): DateTimeImmutable { return new DateTimeImmutable('@' . $this->timestamp); }
 };

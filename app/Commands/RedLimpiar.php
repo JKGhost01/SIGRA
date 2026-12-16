@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Commands;
 
-use App\Models\RedAlertModel;
+
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 
@@ -21,32 +21,31 @@ class RedLimpiar extends BaseCommand
     public function run(array $params)
     {
         $dias = max(1, (int) (CLI::getOption('dias') ?? 7));
-        $limite = date('Y-m-d H:i:s', time() - ($dias * 86400));
-        $limiteMs = (time() - ($dias * 86400)) * 1000;
-        $db = db_connect();
-
-        $expiradas = (new RedAlertModel())->expirarVencidas();
-
-        $db->table('red_alert_deliveries')->where('created_at <', $limite)->delete();
-        $entregas = $db->affectedRows();
-
-        $db->table('red_detections')->where('detected_at_ms <', $limiteMs)->delete();
-        $detecciones = $db->affectedRows();
-
-        $db->table('red_alerts')->where('expires_at <', $limite)->delete();
-        $alertas = $db->affectedRows();
-
-        $db->query(
-            'DELETE d FROM red_alert_deliveries d '
-            . 'LEFT JOIN red_alerts a ON a.id = d.alert_id WHERE a.id IS NULL'
-        );
-        $huerfanas = $db->affectedRows();
-
-        $db->table('red_devices')
-            ->where('status', 'inactive')
-            ->where('updated_at <', $limite)
-            ->delete();
-        $dispositivos = $db->affectedRows();
+        $days=$dias;
+        $history=0;
+        $db=db_connect();
+        [$expiradas,$entregas,$detecciones,$alertas,$dispositivos,$sismos]=\App\Libraries\AzyronAccess::during('red:limpiar',function () use ($days,$history,$db) {
+            $db->transBegin();
+            try {
+                $alerts=new \App\Models\RedAlerts();
+                \azyronPersist($alerts,'expirarVencidas');
+                $counts=[
+                    $db->affectedRows(),
+                    \azyronPersist(new \App\Models\RedAlertDeliveries(),'purge',$days),
+                    \azyronPersist(new \App\Models\RedDetections(),'purge',$days),
+                    \azyronPersist($alerts,'purge',$days),
+                    \azyronPersist(new \App\Models\RedDevices(),'purge',$days),
+                    $history>0 ? \azyronPersist(new \App\Models\SeismicEvents(),'purge',$history) : 0,
+                ];
+                if (!$db->transStatus()) throw new \RuntimeException('Maintenance failed');
+                $db->transCommit();
+                return $counts;
+            } catch (\Throwable $error) {
+                $db->transRollback();
+                throw $error;
+            }
+        });
+        $huerfanas=0;
 
         CLI::write("Alertas expiradas: {$expiradas}", 'green');
         CLI::write("Entregas eliminadas: {$entregas}", 'green');

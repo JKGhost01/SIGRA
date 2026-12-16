@@ -54,6 +54,6 @@ assert.deepEqual(Array.from(globeViews.at(-1).destination), [-70.6, -33.4, 18000
 assert.equal(globeViews.at(-1).orientation.pitch, -Math.PI / 2);
 assert.deepEqual(writes.map(([key]) => key).filter(key => key !== 'sismos-mapa-capa'), []);
 assert.doesNotMatch(source, /buildingsSession|crearEdificiosAbiertos|sigra-buildings|fitPending/);
-const view = fs.readFileSync(path.join(root, 'app/Modules/SeismicCatalog/Presentation/Views/sismos/list/index.php'), 'utf8');
+const view = fs.readFileSync(path.join(root, 'app/Views/seismic_events/list/form.php'), 'utf8');
 assert.doesNotMatch(view, /map-buildings-|seismic-map\/buildings\.js|buildingsUrl|map-terrain-toggle/);
 console.log('OK: default Colombia, current location in 2D/3D, delayed viewer loading, location over remote events, no stored camera, no buildings or terrain controls.');

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/bootstrap.php';
 
-use App\Modules\SeismicCatalog\Domain\Services\SourceProvenance;
+use App\Libraries\SourceProvenance;
 
 $refs = [['source' => 'USGS', 'source_event_id' => 'us-one'], ['source' => 'EMSC', 'source_event_id' => 'em-one']];
 $before = ['id' => 'us-one', 'fuente' => 'USGS', 'magnitud' => 4.2,

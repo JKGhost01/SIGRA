@@ -36,8 +36,8 @@ class Filters extends BaseFilters
         'performance'   => PerformanceMetrics::class,
         'reportguard'   => \App\Filters\CitizenReportGuard::class,
         'denyeventwrites' => \App\Filters\DenyEventWrites::class,
-        'correlationid' => \App\Shared\Http\CorrelationId::class,
-        'apiauth'       => \App\Shared\Http\ApiAuthentication::class,
+        'correlationid' => \App\Filters\CorrelationId::class,
+        'apiauth'       => \App\Filters\ApiAuthentication::class,
         'locale'        => \App\Filters\LocaleFilter::class,
     ];
 

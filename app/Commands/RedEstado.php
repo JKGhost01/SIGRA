@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Commands;
 
-use App\Libraries\RedNetworkService;
+
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 
@@ -16,7 +16,7 @@ class RedEstado extends BaseCommand
 
     public function run(array $params)
     {
-        $stats = (new RedNetworkService())->estadisticasPublicas();
+        $stats = \App\Libraries\AzyronAccess::during('red:estado', fn()=>\azyronTask('statistics'));
 
         CLI::write('Red SIGRA de teléfonos', 'cyan');
         CLI::write('Operativa: ' . ($stats['operational'] ? 'sí' : 'no'));

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Database\Seeds;
 
 use App\Libraries\SgcClient;
-use App\Models\SismoModel;
+use App\Models\SeismicEvents;
 use CodeIgniter\CLI\CLI;
 use CodeIgniter\Database\Seeder;
 use Throwable;
@@ -29,7 +29,8 @@ class SismosSeeder extends Seeder
             return;
         }
 
-        $guardados = (new SismoModel())->guardarEventosSgc($eventos);
+        if (db_connect()->database==="sigra_azyron_test") throw new \LogicException("Use sigra:sync for the isolated schema");
+        $guardados = (new SeismicEvents())->guardarEventosSgc($eventos);
 
         CLI::write(sprintf(
             'SGC: %d eventos leídos, %d nuevos o modificados.',

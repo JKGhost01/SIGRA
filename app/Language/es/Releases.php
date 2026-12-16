@@ -3,6 +3,15 @@
 return array (
   'history' => 
   array (
+        '1.4.2.0' => [
+            'name' => 'Arquitectura AZYRON MVC y recuperación sísmica',
+            'summary' => 'Consolidación MVC centralizada, sincronización sísmica y mejoras de seguridad verificadas localmente.',
+            'changes' => [
+                'Consolidación de las ocho entidades funcionales en la arquitectura MVC AZYRON, preservando operaciones, permisos y contratos existentes.',
+                'Recuperación de la sincronización con seis catálogos sísmicos mediante configuración TLS verificable.',
+                'Auditoría y pruebas locales de esquema, API, red móvil, alertas, mapa, tareas y reversión; sin despliegue ni notificaciones reales.',
+            ],
+        ],
         '1.4.0.1-beta.2' => [
             'name' => 'Catálogo unificado y paginación',
             'summary' => 'Un sismo con varias fuentes y navegación paginada en el mapa y el histórico.',

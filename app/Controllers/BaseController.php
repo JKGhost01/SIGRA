@@ -42,4 +42,23 @@ abstract class BaseController extends Controller
         // Preload any models, libraries, etc, here.
         // $this->session = service('session');
     }
+
+    use \App\Libraries\ApiResponses;
+
+    final protected function dispatchEntity(string $entity, string $operation, array $args): mixed
+    {
+        require_once APPPATH.'Helpers/azyron_access_helper.php';
+        $permission=$entity.'.'.$operation;
+        if (!isset(azyronPermissions()[$permission])) {
+            throw new \LogicException('Unknown operation');
+        }
+        $action=$args[0] ?? '';
+        $id=$args[1] ?? null;
+        $entry=APPPATH."Views/$entity/$operation/index.php";
+        $run=function () use ($entry,$permission,$action,$id) {
+            $result=require $entry;
+            return is_string($result) ? $this->response->setBody($result) : $result;
+        };
+        return str_starts_with($action,'api-') ? $this->responderApi($run) : $run();
+    }
 }

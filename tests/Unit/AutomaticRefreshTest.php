@@ -3,12 +3,12 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/bootstrap.php';
 
-use App\Modules\SeismicIngestion\Infrastructure\Scheduling\FileRefreshCoordinator;
+use App\Libraries\FileRefreshCoordinator;
 use Psr\Log\NullLogger;
 
 $directory = sys_get_temp_dir() . '/sigra-refresh-test-' . bin2hex(random_bytes(8));
 mkdir($directory, 0700);
-$clock = new class implements App\Shared\Domain\Clock {
+$clock = new class implements App\Libraries\Clock {
     public int $timestamp = 1800000000;
     public function now(): DateTimeImmutable { return new DateTimeImmutable('@' . $this->timestamp); }
 };
