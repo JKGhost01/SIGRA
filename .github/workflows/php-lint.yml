@@ -10,19 +10,15 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       PHP_CGI: /usr/bin/php-cgi8.2
-    services:
-      mariadb:
-        image: mariadb:10.11
-        env:
-          MARIADB_ROOT_PASSWORD: sigra-ci-only
-          MARIADB_DATABASE: sigra_ci_test
-        ports:
-          - 3306/tcp
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
       - uses: actions/checkout@v4
+      - name: Install isolated MariaDB on runner
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y mariadb-server
+          sudo service mariadb start
+          sudo mariadb --protocol=socket -e "CREATE DATABASE sigra_ci_test; CREATE USER 'sigra_ci'@'127.0.0.1' IDENTIFIED BY 'sigra-ci-only'; GRANT ALL PRIVILEGES ON sigra_ci_test.* TO 'sigra_ci'@'127.0.0.1'; FLUSH PRIVILEGES;"
+          mariadb --version
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
@@ -61,6 +57,7 @@ jobs:
         run: composer analyse
       - name: Migrations and real HTTP database flows (isolated)
         env:
+          SIGRA_TEST_USER: sigra_ci
           SIGRA_TEST_PASSWORD: sigra-ci-only
-          SIGRA_TEST_PORT: ${{ job.services.mariadb.ports[3306] }}
+          SIGRA_TEST_PORT: 3306
         run: python3 tools/test-mysql-architecture.py --database sigra_ci_test
