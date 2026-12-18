@@ -133,22 +133,13 @@ final class CiFeedTransport implements FeedTransport
 
     private function responseHeader(\CodeIgniter\HTTP\ResponseInterface $response, string $name): string
     {
-        $header = $response->getHeader($name);
-        if ($header === null) return '';
-        $values = [];
-        foreach (is_array($header) ? $header : [$header] as $entry) {
-            $value = trim($entry->getValueLine());
-            if ($value !== '') $values[] = $value;
-        }
-        if ($values === []) return '';
-        if ($name === 'Cache-Control') return implode(', ', $values);
+        $value = trim($response->getHeaderLine($name));
+        if ($value === '') return '';
         if ($name === 'Retry-After') {
-            // HTTP dates contain commas. Parse each header separately and respect the longest delay.
             $now = $this->clock->now()->getTimestamp();
-            return (string) max(array_map(fn (string $value): int => $this->retryDelay($value, $now), $values));
+            return (string) $this->retryDelay($value, $now);
         }
-        // Different ETags or modification dates cannot form a valid conditional request.
-        return count(array_unique($values)) === 1 ? $values[0] : '';
+        return $value;
     }
 
     private function defer(string $path, array $state, int $status, string $retry, int $now): void

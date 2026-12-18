@@ -160,6 +160,19 @@ try {
     $refused('https://locked.example/feed');
     expectArchitecture(count($calls) === $before, 'Concurrent worker bypassed lock');
     flock($lock, LOCK_UN); fclose($lock);
+    $ciResponse = new \CodeIgniter\HTTP\Response(config(\Config\App::class));
+    $ciResponse->setStatusCode(200)->setHeader('ETag', '"ci-v1"')
+        ->setHeader('Cache-Control', 'max-age=3600')->setBody('{"features":[]}');
+    $responseCalls = 0;
+    $interfaceHttp = static function (string $url, int $timeout, array $headers) use ($ciResponse, &$responseCalls): \CodeIgniter\HTTP\ResponseInterface {
+        $responseCalls++;
+        return $ciResponse;
+    };
+    $interfaceTransport = new CiFeedTransport($directory, $clock, $interfaceHttp);
+    $interfaceTransport->json('https://response-interface.example/feed', 10, []);
+    $clock->timestamp += 301;
+    $interfaceTransport->json('https://response-interface.example/feed', 10, []);
+    expectArchitecture($responseCalls === 1, 'CodeIgniter response headers did not preserve provider caching');
 } finally {
     foreach (glob($directory . '/*') as $file) unlink($file);
     rmdir($directory);
