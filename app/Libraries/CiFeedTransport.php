@@ -133,7 +133,7 @@ final class CiFeedTransport implements FeedTransport
 
     private function responseHeader(\CodeIgniter\HTTP\ResponseInterface $response, string $name): string
     {
-        $header = $response->getHeader($name);
+        $header = $response->header($name);
         if ($header === null) return '';
         $values = [];
         foreach (is_array($header) ? $header : [$header] as $entry) {

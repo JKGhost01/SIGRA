@@ -9,27 +9,17 @@ declare(strict_types=1);
  *   php tests/ApiRedContractTest.php
  */
 
-require_once __DIR__ . '/../vendor/autoload.php';
-
-spl_autoload_register(static function (string $class): void {
-    $prefix = 'App\\';
-    $baseDir = __DIR__ . '/../app/';
-
-    if (strncmp($class, $prefix, strlen($prefix)) !== 0) {
-        return;
-    }
-
-    $relativeClass = substr($class, strlen($prefix));
-    $file = $baseDir . str_replace('\\', '/', $relativeClass) . '.php';
-
-    if (is_file($file)) {
-        require_once $file;
-    }
-});
-
-require __DIR__.'/Azyron/bootstrap.php';
 use App\Libraries\PwaveFusion;
 
+// Route and method checks do not require a database connection.
+define('FCPATH', dirname(__DIR__) . DIRECTORY_SEPARATOR);
+define('ENVIRONMENT', 'development');
+require FCPATH . 'app/Config/Paths.php';
+require FCPATH . 'system/Boot.php';
+$paths = new Config\Paths();
+$paths->envDirectory = sys_get_temp_dir() . '/sigra-contract-no-env-' . bin2hex(random_bytes(8));
+CodeIgniter\Boot::bootConsole($paths);
+require __DIR__ . '/bootstrap.php';
 
 $fallos = 0;
 $comprobar = static function (string $nombre, bool $ok) use (&$fallos): void {

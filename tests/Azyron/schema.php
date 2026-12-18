@@ -8,8 +8,8 @@ if (isset($argv[1])) {
     for ($i=0;$i<25;$i++) echo reserveLegacyId('red_devices', 100, $argv[1])."\n";
     exit;
 }
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-$db=new mysqli('127.0.0.1','root','','sigra_azyron_test',3306);
+require_once dirname(__DIR__).'/Integration/connection.php';
+$db=testConnection('sigra_azyron_test');
 $db->query("SET SESSION sql_mode='STRICT_ALL_TABLES'");
 $scalar=fn($sql)=>$db->query($sql)->fetch_row()[0];
 check($scalar('SELECT DATABASE()')==='sigra_azyron_test','scope');
@@ -54,7 +54,10 @@ try {
         reject(fn()=>$insert(['id'=>generateId()]+$row),1062);
         reject(fn()=>$db->query("UPDATE $table SET id=NULL WHERE id='$id'"),1048);
     }
-    foreach ($db->query("SELECT TABLE_NAME,COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL") as $fk) {
+    // Consume the metadata before intentional SQL failures on the same mysqli connection.
+    $foreignKeys = $db->query("SELECT TABLE_NAME,COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL")->fetch_all(MYSQLI_ASSOC);
+    check(count($foreignKeys) === 6, 'Expected six foreign key probes');
+    foreach ($foreignKeys as $fk) {
         $t=$fk['TABLE_NAME'];$k=$fk['COLUMN_NAME'];
         reject(fn()=>$db->query("UPDATE $t SET $k='FFFFFFFFFFFFF' WHERE id='$ids[$t]'"),1452);
     }
@@ -78,7 +81,7 @@ try {
 } finally { $db->rollback(); }
 foreach ($ids as $t=>$id) check(!$scalar("SELECT COUNT(*) FROM $t WHERE id='$id'"),'rollback');
 echo "Physical schema, format, uniqueness, nullability, FK, PK retry, rollback OK\n";
-$dir=sys_get_temp_dir().'/sigra-seq-'.bin2hex(random_bytes(6));
+$dir=getenv('SIGRA_TEST_WRITEPATH').'/sequences';
 mkdir($dir);
 for ($i=0;$i<6;$i++) {
     $process=proc_open([PHP_BINARY,__FILE__,$dir],[1=>['pipe','w']],$pipes);

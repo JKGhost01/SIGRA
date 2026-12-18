@@ -1,5 +1,10 @@
 # Arquitectura modular de SIGRA
 
+> Referencia histórica anterior a la consolidación MVC. En la rama AZYRON rigen
+> [la arquitectura objetivo](../migration/TARGET_ARCHITECTURE.md) y
+> [las pruebas vigentes](../PRUEBAS_WEB.md). En esta rama GET `/sismos/sync`
+> solo lee el catálogo. La sincronización se ejecuta por CLI.
+
 SIGRA es un monolito modular CI4. Este cambio implementa la separación del documento
 `SIGRA_ARQUITECTURA_MODULAR_RIGUROSA.md`, sobre la base
 `2f7b173708544da95a5868da6068dec4322e2d54`. Las mejoras posteriores se registran en [estado de recomendaciones](../RECOMMENDATIONS_STATUS.md).
@@ -43,17 +48,17 @@ la prueba de presentación verifica la resolución real de vistas por namespace.
 
 ```bash
 bash tools/test-architecture.sh
-# Solo con una base desechable creada expresamente:
-python3 tools/test-mysql-architecture.py --database sigra_architecture_test
+# Solo tras preparar las dos bases vacías y la cuenta de pruebas según PRUEBAS_WEB.md
+python3 tools/test-mysql-architecture.py --source-database sigra_source_test --database sigra_azyron_test
 ```
 
 Las pruebas unitarias de ingesta/sensores usan puertos en memoria, no credenciales ni
 proveedores reales. Las pruebas CGI ejercitan rutas y filtros reales con una conexión
 intencionalmente inaccesible. La prueba de presentación comprueba HTML real y un JSON
-capturado del serializador anterior. Las pruebas de MySQL migran una base explícita,
-omiten completamente `.env`, comprueban persistencia e idempotencia y revierten fixtures.
-El runner MySQL añade 27 recorridos CGI de éxito para cada raíz web y comprueba que la alerta y su auditoría
-se confirman juntas; un fallo de auditoría revierte la alerta y bloquea su entrega.
+capturado del serializador anterior. Las pruebas de MariaDB separan las migraciones
+históricas del esquema AZYRON, excluyen `.env` y prueban ambas raíces web con CGI.
+La alerta y su auditoría se confirman juntas. Un fallo de auditoría revierte
+la alerta y bloquea su entrega.
 El workflow incluye MariaDB aislada; su ejecución remota debe verificarse antes de publicar.
 
 ## Límites comprobables

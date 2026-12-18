@@ -8,31 +8,52 @@ Requisitos y dependencias: [INSTALLATION.md](INSTALLATION.md).
 composer test
 composer analyse
 python3 tools/check-git.py
+python3 tests/ApiHttpTest.py
+python3 tests/CitizenReportHttpTest.py
 ```
 
 `composer test` ejecuta arquitectura, dominio, contratos heredados/v1, normalización
 SGC/USGS con fixtures, fallos de ingestión, concurrencia de actualización, reportes,
-fusión experimental, renderizado modular, filtros JS, service workers y rutas PHP-CGI.
-Las pruebas HTTP excluyen expresamente el `.env` local. PHPStan nivel 3 cubre dominio
-y aplicación; los adaptadores CI4 aún no tienen cobertura estática completa.
+fusión experimental, presentación MVC, filtros JS y service workers.
+Los dos scripts CGI verifican rechazos de la API y del formulario sin una conexión
+de negocio. PHPStan nivel 3 analiza `app/Libraries` y `app/Models`.
 
-## MySQL/MariaDB aislada
+## Integración con MariaDB aislada
 
-Crea una base vacía cuyo nombre cumpla `sigra_*_test`, con usuario exclusivo de pruebas.
-Nunca selecciones la base real. Puedes configurar `SIGRA_TEST_USER`,
-`SIGRA_TEST_PASSWORD` y `SIGRA_TEST_PORT` mediante tu entorno privado.
+Prepara una instancia desechable en `127.0.0.1`, separada de las bases locales que
+ya contienen datos. Crea dos esquemas vacíos en esa misma instancia y una cuenta
+exclusiva de pruebas. Los permisos por esquema están en
+[php-lint.yml](../.github/workflows/php-lint.yml). La cuenta necesita acceso a ambos
+para comprobar las referencias de ida y vuelta en una única transacción.
+
+| Esquema | Inicialización | Verificación |
+|---|---|---|
+| `sigra_source_test` | Seis migraciones históricas de CI4 | Reparación USGS, 8 tablas funcionales, 107 columnas y 38 índices |
+| `sigra_azyron_test` | [DDL aprobado](migration/TARGET_SCHEMA.sql) | Auditoría MVC, 8 tablas, 122 columnas, 46 índices y 6 claves foráneas |
+
+Define `SIGRA_TEST_USER` y `SIGRA_TEST_PASSWORD` en el entorno del proceso.
+Se rechazan la cuenta root y las contraseñas vacías. `SIGRA_TEST_PORT` vale 3306 por
+defecto. Usa el puerto de la instancia desechable. El ejecutor lo propaga a CLI y
+CGI como `SIGRA_LOCAL_PORT`. Si PHP CGI no está en PATH, indica su ruta en `PHP_CGI`.
+Si Python está integrado en otra aplicación y no detecta su propio ejecutable,
+define `SIGRA_TEST_PYTHON` con la ruta del intérprete. Se requiere Python 3.9 o posterior.
 
 ```bash
-python3 tools/test-mysql-architecture.py --database sigra_local_test
-# O un servidor aislado que escuche mediante socket:
-python3 tools/test-mysql-architecture.py --database sigra_local_test --socket /ruta/mysql.sock
+python3 tools/test-mysql-architecture.py --source-database sigra_source_test --database sigra_azyron_test
 ```
 
-El runner aplica migraciones, comprueba persistencia/rollback, privacidad de reportes,
-auditoría y cancelación de alertas. Prueba HTTP con raíz tradicional y `public/`,
-registro y rotación autenticada de dispositivos, rechazo del token anterior,
-detecciones duplicadas y formulario con CSRF. Usa un writable temporal y limpia sus
-fixtures. No envía push ni depende de fuentes externas activas.
+El ejecutor comprueba ambos nombres y que los dos esquemas estén vacíos antes de
+aplicar DDL. Usa TCP local porque los modelos y el auditor exigen `127.0.0.1`.
+Excluye el `.env` del proyecto, genera directorios de escritura temporales y ejecuta
+las pruebas de integridad, concurrencia, modelos, paginación y alertas con datos
+sintéticos y FCM desactivado. En las dos raíces web comprueba que GET conserve
+los datos, que la rotación invalide el token anterior y que el formulario valide
+CSRF y registre el consentimiento una sola vez.
+
+Tras el éxito se conservan las tablas y el historial de migraciones del origen.
+Se comprueba que las tablas funcionales queden vacías. El DDL puede persistir
+si hay un fallo. Para repetir, usa otra instancia desechable limpia. El ejecutor
+rechaza esquemas ya inicializados y nunca los vacía para volver a empezar.
 
 CI repite estas comprobaciones con PHP 8.2, Node 22 y MariaDB 10.11 en un servicio
 separado. La configuración del workflow no equivale a una ejecución verde en GitHub;

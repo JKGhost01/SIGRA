@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 require dirname(__DIR__) . '/bootstrap.php';
+require dirname(__DIR__, 2) . '/system/Test/bootstrap.php';
 
 use App\Libraries\CiFeedTransport;
 
@@ -160,6 +161,21 @@ try {
     $refused('https://locked.example/feed');
     expectArchitecture(count($calls) === $before, 'Concurrent worker bypassed lock');
     flock($lock, LOCK_UN); fclose($lock);
+    $ciResponse = new \CodeIgniter\HTTP\Response(new \Config\App());
+    // Replace the framework's default no-cache policy with the provider's policy.
+    $ciResponse->removeHeader('Cache-Control');
+    $ciResponse->setStatusCode(200)->setHeader('ETag', '"ci-v1"')
+        ->setHeader('Cache-Control', 'max-age=3600')->setBody('{"features":[]}');
+    $responseCalls = 0;
+    $interfaceHttp = static function (string $url, int $timeout, array $headers) use ($ciResponse, &$responseCalls): \CodeIgniter\HTTP\ResponseInterface {
+        $responseCalls++;
+        return $ciResponse;
+    };
+    $interfaceTransport = new CiFeedTransport($directory, $clock, $interfaceHttp);
+    $interfaceTransport->json('https://response-interface.example/feed', 10, []);
+    $clock->timestamp += 301;
+    $interfaceTransport->json('https://response-interface.example/feed', 10, []);
+    expectArchitecture($responseCalls === 1, 'CodeIgniter response headers did not preserve provider caching');
 } finally {
     foreach (glob($directory . '/*') as $file) unlink($file);
     rmdir($directory);

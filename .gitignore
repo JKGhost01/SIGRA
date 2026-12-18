@@ -113,3 +113,6 @@ captures/
 
 # Reparación de coordenadas sin datos privados; necesaria para el despliegue.
 !/deploy/corregir-coordenadas-usgs.sql
+
+# Approved target schema is versioned; all other database dumps remain ignored.
+!/docs/migration/TARGET_SCHEMA.sql
