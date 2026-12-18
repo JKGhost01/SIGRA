@@ -160,7 +160,7 @@ try {
     $refused('https://locked.example/feed');
     expectArchitecture(count($calls) === $before, 'Concurrent worker bypassed lock');
     flock($lock, LOCK_UN); fclose($lock);
-    $ciResponse = new \CodeIgniter\HTTP\Response(config(\Config\App::class));
+    $ciResponse = new \CodeIgniter\HTTP\Response(new \Config\App());
     $ciResponse->setStatusCode(200)->setHeader('ETag', '"ci-v1"')
         ->setHeader('Cache-Control', 'max-age=3600')->setBody('{"features":[]}');
     $responseCalls = 0;
