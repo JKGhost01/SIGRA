@@ -194,11 +194,15 @@ class Database extends Config
     {
         parent::__construct();
         // This worktree is local only. Do not inherit a deployment connection.
+        $port = getenv('SIGRA_LOCAL_PORT');
+        if ($port !== false && !filter_var($port, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]])) {
+            throw new \InvalidArgumentException('Invalid SIGRA_LOCAL_PORT');
+        }
         $this->default = array_replace($this->default, [
             'DSN'=>'', 'hostname'=>'127.0.0.1','database'=>'sigra_azyron_test',
-            'DBDriver'=>'MySQLi','port'=>3306,'DBPrefix'=>'','strictOn'=>true,
+            'DBDriver'=>'MySQLi','port'=>$port === false ? 3306 : (int) $port,'DBPrefix'=>'','strictOn'=>true,
             'username'=>getenv('SIGRA_LOCAL_USER') ?: 'root',
-            'password'=>getenv('SIGRA_LOCAL_PASSWORD') ?: '',
+            'password'=>(string) getenv('SIGRA_LOCAL_PASSWORD'),
         ]);
 
         // Ensure that we always set the database group to 'tests' if

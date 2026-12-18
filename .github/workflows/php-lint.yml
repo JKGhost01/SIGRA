@@ -17,7 +17,6 @@ jobs:
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y mariadb-server
           sudo service mariadb start
-          sudo mariadb --protocol=socket -e "CREATE DATABASE sigra_ci_test; CREATE USER 'sigra_ci'@'127.0.0.1' IDENTIFIED BY 'sigra-ci-only'; GRANT ALL PRIVILEGES ON sigra_ci_test.* TO 'sigra_ci'@'127.0.0.1'; FLUSH PRIVILEGES;"
           mariadb --version
       - uses: shivammathur/setup-php@v2
         with:
@@ -51,13 +50,27 @@ jobs:
           "$PHP_CGI" -m
       - name: Check source visibility and ignored artifacts
         run: python3 tools/check-git.py
-      - name: Architecture, domain, provider, PWA and HTTP checks
+      - name: Architecture, domain, provider and PWA checks
         run: composer test
+      - name: CGI validation and denial paths without a database
+        run: |
+          python3 tests/ApiHttpTest.py
+          python3 tests/CitizenReportHttpTest.py
       - name: Progressive static analysis of domain and application
         run: composer analyse
       - name: Migrations and real HTTP database flows (isolated)
         env:
           SIGRA_TEST_USER: sigra_ci
-          SIGRA_TEST_PASSWORD: sigra-ci-only
-          SIGRA_TEST_PORT: 3306
-        run: python3 tools/test-mysql-architecture.py --database sigra_ci_test
+          SIGRA_TEST_PORT: '3306'
+        run: |
+          SIGRA_TEST_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$SIGRA_TEST_PASSWORD"
+          export SIGRA_TEST_PASSWORD
+          sudo mariadb --protocol=socket <<SQL
+          CREATE DATABASE sigra_source_test CHARACTER SET utf8mb4;
+          CREATE DATABASE sigra_azyron_test CHARACTER SET utf8mb4;
+          CREATE USER 'sigra_ci'@'127.0.0.1' IDENTIFIED BY '$SIGRA_TEST_PASSWORD';
+          GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, CREATE TEMPORARY TABLES ON \`sigra\_source\_test\`.* TO 'sigra_ci'@'127.0.0.1';
+          GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON \`sigra\_azyron\_test\`.* TO 'sigra_ci'@'127.0.0.1';
+          SQL
+          python3 tools/test-mysql-architecture.py --source-database sigra_source_test --database sigra_azyron_test

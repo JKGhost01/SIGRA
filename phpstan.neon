@@ -2,7 +2,7 @@ parameters:
     level: 3
     phpVersion: 80212
     bootstrapFiles:
-        - vendor/codeigniter4/framework/system/Test/bootstrap.php
+        - system/Test/bootstrap.php
     tmpDir: writable/cache/phpstan
     paths:
         - app/Libraries

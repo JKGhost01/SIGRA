@@ -95,3 +95,34 @@ La comprobación de mapa en Chromium headless encontró el contenedor Leaflet y 
 ## Addendum: compatibilidad móvil backend
 
 `node tests/Azyron/http.js` pasó contra el servidor local: rutas `/api/red/*` y `/api/v1/red/*`, auth, registro/token, estado, detección, rotación y baja. `php tests/ApiRedContractTest.php` y `php tests/Unit/MobileReleaseTest.php` también pasaron. El repo Android independiente existe, pero su endpoint Releases devolvió lista vacía; no se probó APK en dispositivo. Ver `MOBILE_DESARROLLO.md` y `LOCAL_FUNCTIONAL_VERIFICATION.md`.
+## SIGRA · Transporte HTTP y análisis estático · 2026-12-18
+
+Rama migration/azyron-mvc-v1, base 1860692, Windows y PHP 8.5.5. La ejecución [50335071121](https://github.com/JKGhost01/SIGRA/actions/runs/50335071121) falló en FeedTransportTest al construir Config\App sin service(). Reproducción local confirmada. La prueba ahora carga system/Test/bootstrap.php y sustituye la política de caché predeterminada de Response. PHPStan usa ese mismo arranque porque SIGRA incluye el framework en system/.
+
+ProviderHeadersTest reprodujo un fallo adicional con Cache-Control repetido. CiFeedTransport usa ResponseInterface::header(), combina directivas, conserva la espera máxima de Retry-After y descarta validadores ambiguos.
+
+- PASS local con composer test (18 scripts PHP y 4 de Node), composer analyse -- --no-progress, php tests/Azyron/lint.php (376 archivos) y git diff --check.
+- PENDIENTE en Windows el control tools/check-git.py por falta de intérprete python3. El último flujo remoto superó ese control antes del fallo.
+- BLOQUEO por inspección de la etapa MariaDB. php-lint.yml crea sigra_ci_test, MigrateTestDatabase.php permite únicamente sigra_source_test y tests/Azyron/bootstrap.php fija sigra_azyron_test. tools/test-mysql-architecture.py invoca tres archivos ausentes en tests/Integration (RepositoriesTest.php, HistoryPaginationTest.php y AlertAtomicityTest.php). Acordar la validación de origen y destino aislados y recuperar cobertura equivalente antes de modificar esa fase. No se ejecutó integración de BD ni se cambió el MER.
+- Cambios locales sin commit, push ni despliegue. Falta verificación en PHP 8.2 de CI.
+
+## SIGRA · Integración MariaDB y CGI · 2026-12-18
+
+Rama `migration/azyron-mvc-v1`, base `1860692`. Se reprodujo el fallo del ejecutor antiguo con `sigra_ci_test`. El migrador rechazó ese nombre antes de crear tablas. El flujo actualizado prepara dos esquemas vacíos en una instancia de pruebas, con una cuenta temporal limitada a ellos. [Procedimiento local](../PRUEBAS_WEB.md#integración-con-mariadb-aislada).
+
+Se recuperaron las pruebas de persistencia, paginación de 525 eventos y atomicidad de alertas con modelos centralizados y comandos reales. El arranque de CGI y CLI de integración excluye el archivo .env y aísla cachés, sesiones y secuencias. Las pruebas de rutas se ejecutan sin conexión. El puerto local predeterminado sigue siendo 3306 y solo cambia mediante SIGRA_LOCAL_PORT. Los scripts de integración requieren el entorno que configura el ejecutor.
+
+### Resultados locales
+
+Windows, MariaDB 10.4.32 en instancia temporal separada, PHP CLI y CGI 8.2.12, Python 3.13.17. Se usaron datos sintéticos, fuentes simuladas y FCM desactivado.
+
+| Control | Evidencia |
+|---|---|
+| Preparación y guardas | PASS. Se rechazaron sigra_ci_test, usuario root, puerto inválido, origen ocupado y destino ocupado. Con destino ocupado se comprobó que el origen seguía sin tablas. |
+| Migraciones y auditoría | PASS. Seis migraciones y reparación USGS con rollback en origen. DDL aprobado en destino. architecture:audit verificó 8 entidades, 40 permisos, 122 columnas, 46 índices, 6 FK y 14 CHECK. |
+| Integridad y datos | PASS. Colisiones de PK, UNIQUE, rollback, 6 procesos con 25 reservas cada uno, 9 filas sintéticas de ida y vuelta y las seis referencias. En PHP 8.2 se reprodujo un error al iterar los metadatos durante los rechazos de FK. Al leer los metadatos antes de los UPDATE se comprobaron las seis restricciones. |
+| Modelos y alertas | PASS. Se verificaron consolidación, paginación, idempotencia, fallo de auditoría sin entrega, recuperación, una entrega por consulta y cancelación auditada. La limpieza de los tres lotes sintéticos se verificó tras detectar que quedaban registros al terminar. |
+| CGI | PASS. 35 peticiones por raíz, 70 en total con MariaDB. GET de sincronización con caché fría y vencida, checksums de las ocho tablas, autenticación, rotación y revocación, detección duplicada entre versiones, CSRF, consentimiento y rechazo de reenvío. Otros 60 casos de API y 11 de formulario con la BD inaccesible. |
+| Regresión | PASS. composer validate --strict, composer test, composer analyse, lint de PHP modificado, sintaxis Python, tools/check-git.py y git diff --check. El YAML se analizó y bash -n validó los nueve bloques de ejecución. |
+
+Se verificó que no quedaban filas de prueba en las tablas funcionales. La instancia temporal se detuvo y se retiraron sus datos. Sin cambio de MER, migraciones del proyecto ni producción. No se hizo commit, push ni despliegue. Pendiente GitHub Actions en Ubuntu con la versión de MariaDB del runner y revisión humana.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 require_once FCPATH . 'app/Database/Migrations/20261113000001_RepairUsgsCoordinates.php';
 $db = db_connect();
-expectArchitecture($db->database === $testDatabase, 'Unexpected repair test database');
+expectArchitecture($db->database === 'sigra_source_test', 'Unexpected repair test database');
 $db->transBegin();
 try {
     $base = ['fecha_hora' => date('Y-m-d H:i:s'), 'magnitud' => 3, 'profundidad' => 10,

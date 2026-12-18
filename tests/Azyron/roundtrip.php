@@ -2,9 +2,8 @@
 declare(strict_types=1);
 if (PHP_SAPI!=='cli') exit(1);
 require __DIR__.'/../../app/Helpers/azyron_id_helper.php';
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-$db=new mysqli('127.0.0.1','root','','sigra_source_test',3306);
-$db->set_charset('utf8mb4');
+require_once dirname(__DIR__).'/Integration/connection.php';
+$db=testConnection('sigra_source_test');
 $db->query("SET SESSION sql_mode='STRICT_ALL_TABLES'");
 function executeLocal(string $sql, array $args): mysqli_stmt {
     global $db;

@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+use CodeIgniter\Boot;
+use Config\Paths;
+
+if (PHP_SAPI !== 'cli' || !in_array($argv[1] ?? '', ['sigra:sync', 'sigra:alert-cancel', 'architecture:audit'], true)) {
+    exit(2);
+}
+
+require_once dirname(__DIR__) . '/Integration/connection.php';
+testConnectionSettings('sigra_azyron_test');
+$writable = getenv('SIGRA_TEST_WRITEPATH');
+if ($argv[1] === 'sigra:sync' && (getenv('CI_ENVIRONMENT') !== 'development'
+    || getenv('SIGRA_LOCAL_FIXTURE') !== 'true' || getenv('red.fcmEnabled') !== 'false')) {
+    throw new LogicException('Only synthetic CLI synchronization with push disabled is allowed');
+}
+
+define('FCPATH', dirname(__DIR__, 2) . DIRECTORY_SEPARATOR);
+chdir(FCPATH);
+require FCPATH . 'app/Config/Paths.php';
+$paths = new Paths();
+$paths->envDirectory = $writable . '/no-dotenv-' . bin2hex(random_bytes(8));
+$paths->writableDirectory = $writable;
+require $paths->systemDirectory . '/Boot.php';
+exit(Boot::bootSpark($paths));
